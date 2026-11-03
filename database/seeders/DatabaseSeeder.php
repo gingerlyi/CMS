@@ -36,41 +36,42 @@ class DatabaseSeeder extends Seeder
             // Example point in central Jakarta; set the real one in Admin > Tampilan Situs.
             'latitude' => -6.1753924,
             'longitude' => 106.8271528,
-            'hero_title' => 'Alat elektronik rusak? Kami perbaiki.',
-            'hero_subtitle' => 'Teknisi berpengalaman untuk TV, AC, kulkas, mesin cuci, laptop dan HP. Bisa datang ke rumah.',
+            'hero_title' => 'Jangan beli baru dulu. Bawa ke sini.',
+            'hero_subtitle' => 'TV, AC, kulkas, mesin cuci, laptop, atau HP yang bermasalah kami cek dulu. Biayanya kami sampaikan sebelum dikerjakan.',
         ]);
 
         $services = [
-            ['Servis TV', 'TV & Audio', 'LED, LCD, Smart TV: layar bergaris, mati total, tidak ada suara.', 75000],
-            ['Servis AC', 'Pendingin', 'Cuci AC, isi freon, AC tidak dingin, bocor air.', 85000],
-            ['Servis Kulkas', 'Pendingin', 'Kulkas tidak dingin, bunga es berlebih, kompresor mati.', 100000],
-            ['Servis Mesin Cuci', 'Rumah Tangga', 'Tidak berputar, bocor, tidak mau buang air.', 90000],
-            ['Servis Laptop', 'Komputer', 'Ganti LCD, keyboard, upgrade SSD, install ulang, mati total.', 50000],
-            ['Servis HP', 'Gadget', 'Ganti layar, baterai, konektor charger, HP bootloop.', 50000],
+            ['Servis TV', 'TV & Audio', 'LED, LCD, Smart TV: layar bergaris, mati total, tidak ada suara.', 75000, 'tv-papan'],
+            ['Servis AC', 'Pendingin', 'Cuci AC, isi freon, AC tidak dingin, bocor air.', 85000, 'hasil-ac'],
+            ['Servis Kulkas', 'Pendingin', 'Kulkas tidak dingin, bunga es berlebih, kompresor mati.', 100000, 'kulkas-panel'],
+            ['Servis Mesin Cuci', 'Rumah Tangga', 'Tidak berputar, bocor, tidak mau buang air.', 90000, 'cuci-motor'],
+            ['Servis Laptop', 'Komputer', 'Ganti LCD, keyboard, upgrade SSD, install ulang, mati total.', 50000, 'teknisi-solder'],
+            ['Servis HP', 'Gadget', 'Ganti layar, baterai, konektor charger, HP bootloop.', 50000, 'hp-papan-2'],
         ];
 
-        foreach ($services as $i => [$name, $category, $description, $price]) {
+        foreach ($services as $i => [$name, $category, $description, $price, $photo]) {
             Service::firstOrCreate(['name' => $name], [
                 'category' => $category,
                 'description' => $description,
                 'price_from' => $price,
                 'sort_order' => $i,
+                'image_path' => "/images/dummy/{$photo}.webp", // dummy photo, see public/images/dummy/CREDITS.txt
             ]);
         }
 
         // Example entries; replace with real repair photos from the admin "Galeri Hasil" page.
         $showcases = [
-            ['#ServisTV', 'TV LED 43 Inci', 'Mati total jadi normal', 'Ganti modul power supply, diuji 24 jam sebelum diserahkan.', 'hasil-tv'],
-            ['#ServisAC', 'AC Split 1 PK', 'Tidak dingin jadi sejuk', 'Isi ulang freon dan cuci evaporator, dingin kembali maksimal.', 'hasil-ac'],
-            ['#ServisLaptop', 'Laptop Gaming', 'Overheat jadi stabil', 'Ganti thermal paste dan bersihkan kipas, suhu turun drastis.', 'scroll-laptop'],
-            ['#ServisHP', 'Smartphone', 'Layar pecah jadi mulus', 'Ganti LCD, touchscreen kembali responsif.', 'hasil-hp'],
-            ['#ServisKulkas', 'Kulkas 2 Pintu', 'Bunga es jadi normal', 'Perbaikan timer defrost dan thermostat.', 'hasil-kulkas'],
+            ['TV', 'TV LED 43 Inci', 'Mati total', 'Kapasitor di modul power supply gosong. Modulnya diganti, lalu dites 24 jam sebelum diserahkan.', 'tv-kapasitor'],
+            ['AC', 'AC Split 1 PK', 'Tidak dingin', 'Freon diisi ulang dan evaporator dicuci. Dinginnya kembali normal.', 'hasil-ac'],
+            ['Laptop', 'Laptop Gaming', 'Cepat panas', 'Kipas dibersihkan dan thermal paste diganti. Tidak lagi mati sendiri saat dipakai lama.', 'laptop-keyboard'],
+            ['HP', 'Smartphone', 'Layar pecah', 'LCD diganti. Sentuhannya kembali responsif.', 'hp-papan'],
+            ['Kulkas', 'Kulkas 2 Pintu', 'Bunga es menumpuk', 'Timer defrost dan thermostat diperbaiki.', 'kulkas-panel'],
         ];
 
         foreach ($showcases as $i => [$tag, $title, $subtitle, $description, $photo]) {
             Showcase::firstOrCreate(['title' => $title], compact('tag', 'subtitle', 'description') + [
                 'sort_order' => $i,
-                'image_path' => "/images/dummy/{$photo}.jpg", // dummy photo, see public/images/dummy/CREDITS.txt
+                'image_path' => "/images/dummy/{$photo}.webp", // dummy photo, see public/images/dummy/CREDITS.txt
             ]);
         }
     }

@@ -56,9 +56,9 @@ class ServiceController extends Controller
             'name' => ['required', 'string', 'max:100'],
             'category' => ['required', 'string', 'max:50'],
             'description' => ['nullable', 'string', 'max:1000'],
-            'price_from' => ['required', 'integer', 'min:0'],
+            'price_from' => ['required', 'integer', 'min:0', 'max:999999999'],
             'is_active' => ['boolean'],
-            'sort_order' => ['integer', 'min:0'],
+            'sort_order' => ['integer', 'min:0', 'max:999999'],
             'image' => ['nullable', 'image', 'max:2048'],
         ]);
 

@@ -12,6 +12,8 @@ use Inertia\Response;
 
 class ShowcaseController extends Controller
 {
+    private const PHOTOS = ['image' => 'image_path', 'before_image' => 'before_image_path'];
+
     public function index(): Response
     {
         return Inertia::render('admin/showcases', [
@@ -30,8 +32,10 @@ class ShowcaseController extends Controller
     {
         $data = $this->validated($request);
 
-        if (isset($data['image_path']) && $showcase->image_path) {
-            Storage::disk('public')->delete($showcase->image_path);
+        foreach (self::PHOTOS as $column) {
+            if (array_key_exists($column, $data) && $showcase->{$column}) {
+                Storage::disk('public')->delete($showcase->{$column});
+            }
         }
 
         $showcase->update($data);
@@ -41,9 +45,7 @@ class ShowcaseController extends Controller
 
     public function destroy(Showcase $showcase): RedirectResponse
     {
-        if ($showcase->image_path) {
-            Storage::disk('public')->delete($showcase->image_path);
-        }
+        Storage::disk('public')->delete(array_filter([$showcase->image_path, $showcase->before_image_path]));
 
         $showcase->delete();
 
@@ -58,14 +60,23 @@ class ShowcaseController extends Controller
             'subtitle' => ['nullable', 'string', 'max:100'],
             'description' => ['nullable', 'string', 'max:500'],
             'is_active' => ['boolean'],
-            'sort_order' => ['integer', 'min:0'],
+            'sort_order' => ['integer', 'min:0', 'max:999999'],
             'image' => ['nullable', 'image', 'max:4096'],
+            'before_image' => ['nullable', 'image', 'max:4096'],
+            'remove_before_image' => ['boolean'],
         ]);
 
-        if ($request->hasFile('image')) {
-            $data['image_path'] = $request->file('image')->store('showcases', 'public');
+        foreach (self::PHOTOS as $field => $column) {
+            if ($request->hasFile($field)) {
+                $data[$column] = $request->file($field)->store('showcases', 'public');
+            }
+            unset($data[$field]);
         }
-        unset($data['image']);
+
+        if ($request->boolean('remove_before_image')) {
+            $data['before_image_path'] ??= null;
+        }
+        unset($data['remove_before_image']);
 
         return $data;
     }

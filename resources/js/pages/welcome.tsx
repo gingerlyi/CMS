@@ -1,9 +1,13 @@
 import { CoverFlowCarousel } from '@/components/ui/3-d-coverflow-carousel';
+import { BeforeAfter } from '@/components/ui/before-after';
 import { ContainerScroll } from '@/components/ui/container-scroll-animation';
 import { DottedGlobe, type GlobeHandle } from '@/components/ui/dotted-globe';
 import { PerspectiveTunnel, type TunnelImage } from '@/components/ui/perspective-tunnel-hero';
+import { field, fieldLabel, Logo, Tape, tornEdge, wipe, Wordmark, Words } from '@/components/ui/poster-type';
+import { SignalSteps } from '@/components/ui/signal-steps';
 import { CrowdCanvas, type CrowdHandle } from '@/components/ui/skiper39';
-import { type Service, type SharedData, type Showcase, type SiteSettings } from '@/types';
+import { rupiah } from '@/lib/utils';
+import { type Service, type SharedData, type Showcase, type SiteSettings, type Testimonial } from '@/types';
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
@@ -11,6 +15,7 @@ import {
     AirVent,
     ArrowDown,
     ArrowRight,
+    ArrowUpRight,
     CheckCircle2,
     ClipboardList,
     ExternalLink,
@@ -23,7 +28,6 @@ import {
     Navigation,
     Plus,
     Refrigerator,
-    ShieldCheck,
     Smartphone,
     Tv,
     WashingMachine,
@@ -31,11 +35,9 @@ import {
     X,
     type LucideIcon,
 } from 'lucide-react';
-import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties, type FormEventHandler, type MouseEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type FormEventHandler, type MouseEvent } from 'react';
 
 gsap.registerPlugin(ScrollTrigger);
-
-const rupiah = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 });
 
 const icons: [RegExp, LucideIcon][] = [
     [/kulkas|freezer|lemari es/i, Refrigerator],
@@ -47,41 +49,30 @@ const icons: [RegExp, LucideIcon][] = [
 ];
 const iconFor = (text: string) => icons.find(([re]) => re.test(text))?.[1] ?? Wrench;
 
-const field =
-    // text-base on phones: iOS zooms the whole page into any input smaller than 16px.
-    'w-full rounded-xl border border-neutral-200 bg-white px-4 py-3 text-base sm:text-sm text-neutral-900 outline-none transition placeholder:text-neutral-400 focus:border-brand focus:ring-4 focus:ring-brand/15';
-
-function Logo({ settings, className = 'size-10' }: { settings: SiteSettings; className?: string }) {
-    return settings.logo_url ? (
-        <img
-            src={settings.logo_url}
-            alt={settings.site_name}
-            width={96}
-            height={96}
-            fetchPriority="high"
-            className={`${className} rounded-xl object-contain`}
-        />
-    ) : (
-        <span className={`${className} from-brand to-brand-2 grid place-items-center rounded-xl bg-gradient-to-br text-white`}>
-            <Wrench className="size-1/2" />
-        </span>
-    );
-}
+// The fast-out ease every hover on this page shares.
+const snap = 'ease-[cubic-bezier(0.16,1,0.3,1)]';
 
 function Navbar({ settings }: { settings: SiteSettings }) {
     const { auth } = usePage<SharedData>().props;
-    const [scrolled, setScrolled] = useState(false);
     const [hidden, setHidden] = useState(false);
     const [active, setActive] = useState('');
+    const hasMap = settings.latitude !== null;
+    const topLinks = [
+        ['#tentang', 'Tentang'],
+        ['#hasil', 'Hasil'],
+        ['#layanan', 'Harga'],
+        ['#cara-kerja', 'Cara Kerja'],
+        ...(hasMap ? [['#lokasi', 'Lokasi']] : []),
+    ];
     const quickLinks: [string, string, LucideIcon][] = [
         ['#hasil', 'Hasil', Images],
-        ['#layanan', 'Layanan', Wrench],
+        ['#layanan', 'Harga', Wrench],
         ['#cara-kerja', 'Cara Kerja', ClipboardList],
-        ...(settings.latitude !== null ? ([['#lokasi', 'Lokasi', MapPin]] as [string, string, LucideIcon][]) : []),
         ['#pesan', 'Pesan', MessageCircle],
+        ...(hasMap ? ([['#lokasi', 'Lokasi', MapPin]] as [string, string, LucideIcon][]) : []),
     ];
 
-    // Marks the section crossing the middle of the screen in the phone's bottom bar.
+    // Marks the section crossing the middle of the screen in both navigation bars.
     useEffect(() => {
         const observer = new IntersectionObserver((entries) => entries.forEach((e) => e.isIntersecting && setActive(`#${e.target.id}`)), {
             rootMargin: '-50% 0px -50% 0px',
@@ -95,7 +86,6 @@ function Navbar({ settings }: { settings: SiteSettings }) {
         let last = window.scrollY;
         const onScroll = () => {
             const y = window.scrollY;
-            setScrolled(y > 20);
             setHidden(y > last && y > 400);
             last = y;
         };
@@ -106,48 +96,42 @@ function Navbar({ settings }: { settings: SiteSettings }) {
     return (
         <>
             <header
-                className={`fixed inset-x-0 top-0 z-50 transition-all duration-300 ${scrolled ? 'py-2' : 'py-4'} ${hidden ? '-translate-y-[150%]' : ''}`}
+                className={`fixed inset-x-0 top-0 z-50 px-2 pt-2 transition-transform duration-500 ${snap} sm:px-4 sm:pt-3 ${hidden ? '-translate-y-[130%]' : ''}`}
             >
-                <nav
-                    data-nav
-                    className={`mx-4 flex max-w-6xl items-center justify-between rounded-2xl border border-neutral-200 bg-white/70 px-4 py-2 backdrop-blur-xl transition-all duration-300 lg:mx-auto ${scrolled ? 'border-brand/30 shadow-lg shadow-black/5' : 'shadow-sm'}`}
-                >
-                    <a href="#top" className="flex items-center gap-3">
-                        <Logo settings={settings} className="size-11" />
-                        {/* Two-tone wordmark like the logo: first word navy, the rest red. */}
-                        <span className="max-w-[11rem] text-sm leading-tight font-extrabold tracking-tight uppercase sm:max-w-none sm:text-base">
-                            <span className="text-brand-2">{settings.site_name.split(' ')[0]}</span>{' '}
-                            <span className="text-brand">{settings.site_name.split(' ').slice(1).join(' ')}</span>
-                        </span>
+                <nav data-nav className="border-ink bg-paper text-ink flex items-stretch justify-between border">
+                    {/* "#" and not "#top": the hero is sticky, so the browser would stop wherever it is stuck right now. */}
+                    <a href="#" className="min-w-0 px-2 py-1.5 sm:px-3">
+                        <Wordmark settings={settings} />
                     </a>
-                    <div className="flex items-center gap-1 text-sm font-medium sm:gap-2">
-                        <a href="#tentang" className="hidden rounded-full px-4 py-2 transition hover:bg-neutral-900/5 md:block">
-                            Tentang
-                        </a>
-                        <a href="#hasil" className="hidden rounded-full px-4 py-2 transition hover:bg-neutral-900/5 lg:block">
-                            Hasil
-                        </a>
-                        <a href="#layanan" className="hidden rounded-full px-4 py-2 transition hover:bg-neutral-900/5 md:block">
-                            Layanan
-                        </a>
-                        <a href="#cara-kerja" className="hidden rounded-full px-4 py-2 transition hover:bg-neutral-900/5 md:block">
-                            Cara Kerja
-                        </a>
-                        {settings.latitude !== null && (
-                            <a href="#lokasi" className="hidden rounded-full px-4 py-2 transition hover:bg-neutral-900/5 lg:block">
-                                Lokasi
+                    <div className="flex shrink-0 items-stretch text-sm font-medium">
+                        {topLinks.map(([href, label]) => (
+                            <a
+                                key={href}
+                                href={href}
+                                className={`${wipe} border-ink before:bg-ink hover:text-paper hidden items-center border-l px-4 lg:flex xl:px-6 ${active === href ? 'bg-ink/10' : ''}`}
+                            >
+                                {label}
                             </a>
-                        )}
+                        ))}
+                        <Link
+                            href={route('track')}
+                            className={`${wipe} border-ink before:bg-ink hover:text-paper hidden items-center border-l px-4 lg:flex xl:px-6`}
+                        >
+                            Cek Nota
+                        </Link>
                         {auth.user && (
-                            <Link href={route('dashboard')} className="rounded-full px-4 py-2 transition hover:bg-neutral-900/5">
+                            <Link
+                                href={route('dashboard')}
+                                className={`${wipe} border-ink before:bg-ink hover:text-paper hidden items-center border-l px-4 sm:flex`}
+                            >
                                 Dashboard
                             </Link>
                         )}
                         <a
                             href="#pesan"
-                            className="hover:bg-brand rounded-full bg-neutral-900 px-5 py-2 text-white transition hover:scale-105 active:scale-95"
+                            className={`${wipe} border-ink bg-brand before:bg-ink flex items-center gap-2 border-l px-4 font-semibold text-white sm:px-6`}
                         >
-                            Pesan
+                            Pesan <ArrowUpRight className="hidden size-4 sm:block" />
                         </a>
                     </div>
                 </nav>
@@ -156,15 +140,15 @@ function Navbar({ settings }: { settings: SiteSettings }) {
             <nav
                 data-bottom-nav
                 aria-label="Navigasi cepat"
-                className="fixed inset-x-3 bottom-3 z-50 grid auto-cols-fr grid-flow-col gap-1 rounded-2xl border border-white/10 bg-neutral-950/90 p-1.5 text-white shadow-2xl shadow-black/40 md:hidden [body:has(form_:focus)_&]:hidden"
+                className="bg-ink text-paper fixed inset-x-2 bottom-2 z-50 grid auto-cols-fr grid-flow-col border border-white/25 lg:hidden [body:has(form_:focus)_&]:hidden"
             >
                 {quickLinks.map(([href, label, Icon]) => (
                     <a
                         key={href}
                         href={href}
-                        className={`flex flex-col items-center gap-0.5 rounded-xl py-1.5 text-[10px] font-medium whitespace-nowrap transition active:scale-95 ${active === href ? 'bg-brand text-white' : 'text-white/70'}`}
+                        className={`flex flex-col items-center gap-1 border-l border-white/15 py-2 text-[10px] font-medium whitespace-nowrap transition-colors first:border-l-0 active:scale-95 ${active === href ? 'bg-brand text-white' : 'text-white/75'}`}
                     >
-                        <Icon className="size-5" />
+                        <Icon className="size-[18px]" />
                         {label}
                     </a>
                 ))}
@@ -173,8 +157,12 @@ function Navbar({ settings }: { settings: SiteSettings }) {
     );
 }
 
-function Hero({ settings }: { settings: SiteSettings }) {
+function Hero({ settings, cheapest }: { settings: SiteSettings; cheapest: number | null }) {
+    const c = settings.content;
     const crowd = useRef<CrowdHandle>(null);
+    // One sentence per line, so the title breaks where a person would break it.
+    const lines = settings.hero_title.match(/[^.?!]+[.?!]*/g)?.map((line) => line.trim()) ?? [settings.hero_title];
+    const longest = Math.max(...lines.map((line) => line.length));
     const centerOf = (el: HTMLElement) => {
         const r = el.getBoundingClientRect();
         return r.left + r.width / 2;
@@ -184,158 +172,309 @@ function Hero({ settings }: { settings: SiteSettings }) {
     const readMore = (e: MouseEvent<HTMLButtonElement>) => {
         crowd.current?.face(e.clientX || centerOf(e.currentTarget));
         crowd.current?.jump();
-        // The section right below the hero: the showcase if there is one, otherwise the catalog.
         setTimeout(() => document.getElementById('tentang')?.scrollIntoView({ behavior: 'smooth' }), 700);
         setTimeout(() => crowd.current?.face(null), 2000);
     };
 
     return (
-        <section id="top" className="relative isolate flex min-h-[100svh] flex-col items-center overflow-hidden bg-white pt-24 text-center sm:pt-28">
-            <div
-                aria-hidden
-                className="bg-brand/25 animate-float pointer-events-none absolute -top-40 -left-40 -z-10 size-[36rem] rounded-full blur-3xl"
-            />
-            <div
-                aria-hidden
-                className="bg-brand-2/25 animate-float pointer-events-none absolute top-10 -right-40 -z-10 size-[30rem] rounded-full blur-3xl [animation-delay:-3s]"
-            />
-            <div
-                aria-hidden
-                className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(#0000001a_1px,transparent_1px)] [background-size:24px_24px] [mask-image:linear-gradient(to_bottom,black,transparent_75%)]"
-            />
+        // Stays pinned while the next sections slide over it. Skipped on very short screens, where it wouldn't fit.
+        <section
+            id="top"
+            className="bg-brand relative isolate flex h-[100svh] min-h-[560px] flex-col overflow-hidden text-white [@media(min-height:560px)]:sticky [@media(min-height:560px)]:top-0"
+        >
+            <div data-hero-dim aria-hidden className="bg-ink pointer-events-none absolute inset-0 z-20 opacity-0" />
 
-            <div data-hero className="relative z-10 flex max-w-5xl flex-col items-center gap-4 px-4 max-sm:my-auto sm:gap-6 sm:px-6">
-                {/* Sized to the screen width so the title stays on two lines on phones. */}
-                <h1 className="text-[clamp(1.5rem,7.4vw,2.25rem)] leading-[1.1] font-extrabold tracking-tight text-balance sm:text-6xl lg:text-7xl">
-                    <span className="from-brand via-brand-2 to-brand bg-gradient-to-r bg-[length:200%_auto] bg-clip-text text-transparent">
-                        {settings.hero_title}
-                    </span>
-                </h1>
-                {settings.hero_subtitle && (
-                    <p className="max-w-xl text-sm font-medium text-pretty text-neutral-700 sm:text-lg">{settings.hero_subtitle}</p>
-                )}
-                <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3">
-                    <button
-                        type="button"
-                        onMouseMove={(e) => crowd.current?.face(e.clientX)}
-                        onMouseLeave={() => crowd.current?.face(null)}
-                        onFocus={(e) => crowd.current?.face(centerOf(e.currentTarget))}
-                        onBlur={() => crowd.current?.face(null)}
-                        onClick={readMore}
-                        className="group from-brand to-brand-2 shadow-brand/30 hover:shadow-brand/50 relative inline-flex items-center gap-2 overflow-hidden rounded-full bg-gradient-to-r px-5 py-3 text-sm font-semibold whitespace-nowrap text-white shadow-xl transition hover:scale-105 active:scale-95 sm:px-8 sm:py-4 sm:text-base"
-                    >
-                        <span className="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/40 to-transparent transition-transform duration-700 group-hover:translate-x-full" />
-                        Read more
-                        <ArrowDown className="size-4 transition group-hover:translate-y-1" />
-                    </button>
-                    <a
-                        href="#pesan"
-                        className="border-brand-2 text-brand-2 hover:bg-brand-2 inline-flex items-center gap-2 rounded-full border-2 bg-white px-5 py-3 text-sm font-semibold whitespace-nowrap shadow-xl shadow-black/10 transition hover:scale-105 hover:text-white active:scale-95 sm:px-8 sm:py-4 sm:text-base"
-                    >
-                        Pesan sekarang
-                    </a>
+            <div data-hero className="relative z-10 px-4 pt-20 sm:px-8 sm:pt-24">
+                {/* Sized to fit the longest sentence on one line, so a longer title from the admin shrinks instead of pushing the crowd off the screen. */}
+                <div className="flex flex-wrap items-end" style={{ fontSize: `min(9.5vw, ${38 / lines.length}svh, max(22px, ${209 / longest}vw))` }}>
+                    <h1 className="poster contents">
+                        {lines.map((line, i) => (
+                            <span
+                                key={i}
+                                className={`block max-w-full overflow-hidden pt-[0.04em] ${i === lines.length - 1 ? 'pb-[0.2em]' : 'w-full'}`}
+                            >
+                                <span data-hero-line className="relative inline-block">
+                                    {line}
+                                    {i === lines.length - 1 && (
+                                        // A marker stroke under the last line, drawn by hand like the crowd below it.
+                                        <svg
+                                            data-scribble
+                                            aria-hidden
+                                            viewBox="0 0 600 24"
+                                            preserveAspectRatio="none"
+                                            fill="none"
+                                            className="absolute inset-x-0 -bottom-[0.17em] h-[0.16em] w-full"
+                                        >
+                                            <path
+                                                d="M3 15C70 6 128 19 205 11S338 4 412 12 548 20 597 7"
+                                                stroke="currentColor"
+                                                strokeLinecap="round"
+                                                vectorEffect="non-scaling-stroke"
+                                                className="[stroke-width:clamp(3px,0.55vw,8px)]"
+                                            />
+                                        </svg>
+                                    )}
+                                </span>
+                            </span>
+                        ))}
+                    </h1>
+                    {cheapest !== null && (
+                        // A price sticker slapped onto the poster, from the cheapest active service: beside the last line, or below it if there's no room.
+                        <p data-sticker className="bg-ink mb-[0.05em] ml-auto rotate-3 px-[0.14em] py-[0.08em] text-right">
+                            <span className="block font-mono text-[length:max(9px,0.09em)] leading-tight tracking-[0.12em] text-white/70 uppercase">
+                                {c.hero_price}
+                            </span>
+                            <span className="poster block text-[length:max(18px,0.36em)] leading-none">{rupiah.format(cheapest)}</span>
+                        </p>
+                    )}
+                </div>
+
+                <div data-hero-meta className="mt-3 grid gap-4 sm:mt-5 md:grid-cols-12 md:items-end">
+                    {settings.hero_subtitle && (
+                        <p className="max-w-[48ch] text-[15px] leading-snug sm:text-lg md:col-span-5 xl:col-span-6">{settings.hero_subtitle}</p>
+                    )}
+                    <div className="flex flex-wrap gap-2 md:col-span-7 md:justify-end xl:col-span-6">
+                        <a
+                            href="#pesan"
+                            className={`${wipe} text-brand before:bg-ink inline-flex items-center gap-3 bg-white px-4 py-3 text-sm font-semibold whitespace-nowrap hover:text-white sm:px-7 sm:py-4 sm:text-base`}
+                        >
+                            {c.hero_order} <ArrowRight className="size-4" />
+                        </a>
+                        <button
+                            type="button"
+                            onMouseMove={(e) => crowd.current?.face(e.clientX)}
+                            onMouseLeave={() => crowd.current?.face(null)}
+                            onFocus={(e) => crowd.current?.face(centerOf(e.currentTarget))}
+                            onBlur={() => crowd.current?.face(null)}
+                            onClick={readMore}
+                            className={`${wipe} hover:text-brand inline-flex items-center gap-3 border border-white px-4 py-3 text-sm font-semibold whitespace-nowrap before:bg-white sm:px-7 sm:py-4 sm:text-base`}
+                        >
+                            {c.hero_more} <ArrowDown className="size-4" />
+                        </button>
+                    </div>
                 </div>
             </div>
 
             {/* Crowd sits below the text and is scaled to fit this area, so it never covers the copy. */}
-            <div data-crowd className="relative mt-4 min-h-[260px] w-full max-sm:h-[40svh] max-sm:flex-none sm:flex-1">
+            <div data-crowd className="relative mt-2 min-h-[200px] w-full flex-1">
                 <CrowdCanvas ref={crowd} src="/images/peeps.png" className="pointer-events-none absolute inset-0 size-full" />
             </div>
         </section>
     );
 }
 
+// The complaints people actually come in with. Runs with the scroll: faster the harder you scroll, backwards on the way up.
 function Marquee({ items }: { items: string[] }) {
     return (
-        <div data-marquee className="from-brand to-brand-2 relative z-10 -rotate-1 overflow-hidden bg-gradient-to-r py-4 text-white shadow-xl">
-            <div className="animate-marquee flex w-max gap-10 text-lg font-bold tracking-wide whitespace-nowrap uppercase">
-                {[...items, ...items].map((item, i) => (
-                    <span key={i} className="flex items-center gap-10">
-                        {item} <span className="size-2 rounded-full bg-white/60" />
-                    </span>
+        <div data-marquee className="bg-ink text-paper relative overflow-hidden py-2.5 sm:py-4">
+            <div data-marquee-track className="poster flex w-max text-[clamp(2.25rem,6vw,5.5rem)] whitespace-nowrap will-change-transform">
+                {[0, 1, 2, 3].map((copy) => (
+                    <div key={copy} aria-hidden={copy > 0} className="flex">
+                        {items.map((item, i) => (
+                            <span key={i} className="flex items-center">
+                                {item}
+                                <span className="mx-[0.35em] text-[color-mix(in_srgb,var(--brand)_65%,white)]">/</span>
+                            </span>
+                        ))}
+                    </div>
                 ))}
             </div>
         </div>
     );
 }
 
-function ServiceCard({ service, onOrder }: { service: Service; onOrder: () => void }) {
-    const Icon = iconFor(`${service.name} ${service.category}`);
-    const spotlight = (e: MouseEvent<HTMLElement>) => {
-        const r = e.currentTarget.getBoundingClientRect();
-        e.currentTarget.style.setProperty('--mx', `${e.clientX - r.left}px`);
-        e.currentTarget.style.setProperty('--my', `${e.clientY - r.top}px`);
-    };
+function Statement({ label, text }: { label: string; text: string }) {
+    // The last sentence is the point, so it gets the brand colour.
+    const sentences = text.match(/[^.?!]+[.?!]*/g) ?? [text];
 
     return (
-        <article
-            onMouseMove={spotlight}
-            className="group hover:shadow-brand/20 relative flex h-full flex-col overflow-hidden rounded-3xl border border-neutral-200 bg-white p-6 shadow-sm transition duration-300 hover:-translate-y-2 hover:shadow-2xl"
-        >
-            <div
-                aria-hidden
-                className="pointer-events-none absolute inset-0 opacity-0 transition duration-300 group-hover:opacity-100"
-                style={{
-                    background:
-                        'radial-gradient(400px circle at var(--mx) var(--my), color-mix(in srgb, var(--brand) 14%, transparent), transparent 60%)',
-                }}
-            />
-            {service.image_url ? (
-                <div className="relative -mx-6 -mt-6 mb-5 h-44 overflow-hidden">
-                    <img
-                        src={service.image_url}
-                        alt={service.name}
-                        className="size-full object-cover transition duration-500 group-hover:scale-110"
-                    />
+        <section id="tentang" className="bg-paper text-ink relative flex min-h-[85svh] scroll-mt-0 items-center px-4 py-20 sm:px-8 md:py-32">
+            <div className="mx-auto grid w-full max-w-[1400px] gap-6 md:grid-cols-12">
+                <div className="md:col-span-2 md:pt-3">
+                    <Tape>{label}</Tape>
                 </div>
-            ) : (
-                <span className="from-brand to-brand-2 shadow-brand/30 relative mb-5 grid size-14 place-items-center rounded-2xl bg-gradient-to-br text-white shadow-lg transition duration-300 group-hover:scale-110 group-hover:rotate-6">
-                    <Icon className="size-7" />
-                </span>
-            )}
-            <span className="text-brand relative text-xs font-semibold tracking-wider uppercase">{service.category}</span>
-            <h3 className="relative mt-1 text-xl font-bold">{service.name}</h3>
-            {service.description && <p className="relative mt-2 flex-1 text-sm text-neutral-600">{service.description}</p>}
-            <div className="relative mt-6 flex items-end justify-between gap-4">
-                <div>
-                    <span className="block text-xs text-neutral-500">Mulai dari</span>
-                    <span className="text-lg font-bold">{rupiah.format(service.price_from)}</span>
-                </div>
-                <button
-                    type="button"
-                    onClick={onOrder}
-                    className="group-hover:bg-brand inline-flex items-center gap-1 rounded-full bg-neutral-900 px-4 py-2 text-sm font-semibold text-white transition active:scale-95"
-                >
-                    Pesan <ArrowRight className="size-4 transition group-hover:translate-x-1" />
-                </button>
+                {/* Lights up word by word as it scrolls through the screen. */}
+                <p data-lit className="text-[clamp(1.85rem,4.7vw,4.6rem)] leading-[1.07] font-medium tracking-[-0.025em] md:col-span-10">
+                    {sentences.map((sentence, s) => (
+                        <span key={s} className={s > 0 && s === sentences.length - 1 ? 'text-brand' : ''}>
+                            {sentence
+                                .trim()
+                                .split(' ')
+                                .map((word, i) => (
+                                    <span key={i} data-lit-word>
+                                        {word}{' '}
+                                    </span>
+                                ))}
+                        </span>
+                    ))}
+                </p>
             </div>
-        </article>
+        </section>
     );
 }
 
-const stepIcons = [ClipboardList, MessageCircle, ShieldCheck];
+// The catalog as a printed price list. Rows are the buttons; on desktop a photo of the hovered job follows the cursor.
+function PriceList({ settings, services, onOrder }: { settings: SiteSettings; services: Service[]; onOrder: (id: number) => void }) {
+    const c = settings.content;
+    const categories = useMemo(() => ['Semua', ...new Set(services.map((s) => s.category))], [services]);
+    const [category, setCategory] = useState('Semua');
+    const shown = category === 'Semua' ? services : services.filter((s) => s.category === category);
+    const withPhoto = services.filter((s) => s.image_url);
 
-// Each word in its own clipping box so it can rise into view (driven by the [data-word] tween below).
-// Not for gradient text: transformed children break background-clip: text.
-function Words({ text }: { text: string }) {
-    return text.split(' ').map((word, i) => (
-        <Fragment key={i}>
-            <span className="inline-block overflow-hidden pb-[0.12em] align-bottom">
-                <span data-word className="inline-block">
-                    {word}
-                </span>
-            </span>{' '}
-        </Fragment>
-    ));
+    const list = useRef<HTMLUListElement>(null);
+    const photo = useRef<HTMLDivElement>(null);
+    const follow = useRef<{ x: gsap.QuickToFunc; y: gsap.QuickToFunc } | null>(null);
+    const [hovered, setHovered] = useState<number | null>(null);
+    // Photos only start downloading on the first hover.
+    const [armed, setArmed] = useState(false);
+
+    useEffect(() => {
+        follow.current = {
+            x: gsap.quickTo(photo.current, 'x', { duration: 0.6, ease: 'power3' }),
+            y: gsap.quickTo(photo.current, 'y', { duration: 0.6, ease: 'power3' }),
+        };
+    }, []);
+
+    const pick = (next: string) => {
+        setCategory(next);
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        requestAnimationFrame(() =>
+            gsap.fromTo(
+                list.current?.querySelectorAll('button') ?? [],
+                { y: 24, opacity: 0 },
+                { y: 0, opacity: 1, duration: 0.5, stagger: 0.04, ease: 'expo.out', overwrite: true },
+            ),
+        );
+    };
+
+    return (
+        <section id="layanan" className="bg-brand-2 relative scroll-mt-0 px-4 py-20 text-white sm:px-8 md:py-28">
+            <div className="mx-auto max-w-[1400px]">
+                <Tape tone="paper">{c.services_label}</Tape>
+                <div className="mt-3 grid gap-5 md:grid-cols-12 md:items-end">
+                    <h2 data-drift className="poster text-[clamp(3rem,9vw,9.5rem)] md:col-span-9">
+                        <Words text={c.services_title} />
+                    </h2>
+                    <p data-reveal className="max-w-[34ch] text-[15px] leading-snug text-white/75 md:col-span-3 md:pb-2">
+                        {c.services_text}
+                    </p>
+                </div>
+
+                <div data-reveal className="-mx-4 mt-8 flex gap-x-6 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:px-0 md:mt-12">
+                    {categories.map((name) => (
+                        <button
+                            key={name}
+                            type="button"
+                            aria-pressed={name === category}
+                            onClick={() => pick(name)}
+                            className={`shrink-0 border-b-2 pb-1.5 font-mono text-[13px] tracking-wider uppercase transition-colors ${name === category ? 'border-white text-white' : 'border-transparent text-white/55 hover:text-white'}`}
+                        >
+                            {name}
+                        </button>
+                    ))}
+                </div>
+
+                <ul
+                    ref={list}
+                    className="mt-4 border-b border-white/30"
+                    onMouseEnter={() => setArmed(true)}
+                    onMouseMove={(e) => {
+                        follow.current?.x(e.clientX + 28);
+                        follow.current?.y(e.clientY - 170);
+                    }}
+                    onMouseLeave={() => setHovered(null)}
+                >
+                    {shown.map((service) => (
+                        <li key={service.id} className="relative">
+                            <span data-rule aria-hidden className="absolute inset-x-0 top-0 h-px origin-left bg-white/30" />
+                            <button
+                                type="button"
+                                data-reveal
+                                onMouseEnter={() => setHovered(service.id)}
+                                onClick={() => onOrder(service.id)}
+                                className="group before:bg-brand relative isolate grid w-full grid-cols-[1fr_auto] items-end gap-x-4 gap-y-1.5 py-5 text-left before:absolute before:-inset-x-4 before:inset-y-0 before:-z-10 before:origin-bottom before:scale-y-0 before:transition-transform before:duration-300 before:ease-[cubic-bezier(0.16,1,0.3,1)] hover:before:scale-y-100 sm:before:-inset-x-8 md:grid-cols-12 md:items-center md:gap-x-6 md:py-6"
+                            >
+                                <span
+                                    className={`poster text-[clamp(2.1rem,5.2vw,4.75rem)] transition-transform duration-500 ${snap} group-hover:translate-x-2 md:col-span-5`}
+                                >
+                                    {service.name}
+                                </span>
+                                <span className="text-[14px] leading-snug text-white/70 transition-colors group-hover:text-white max-md:order-3 max-md:col-span-2 md:col-span-4 md:text-[15px]">
+                                    {service.description}
+                                </span>
+                                <span className="text-right font-mono max-md:order-2 md:col-span-2">
+                                    {service.price_from > 0 && (
+                                        <span className="block text-[10px] tracking-[0.12em] text-white/60 uppercase group-hover:text-white/80">
+                                            Mulai
+                                        </span>
+                                    )}
+                                    <span className="block text-sm font-medium whitespace-nowrap sm:text-base">
+                                        {service.price_from > 0 ? rupiah.format(service.price_from) : 'Tanya harga'}
+                                    </span>
+                                </span>
+                                <span className="hidden justify-end md:flex">
+                                    <ArrowUpRight className={`size-7 transition-transform duration-500 ${snap} group-hover:rotate-45`} />
+                                </span>
+                            </button>
+                        </li>
+                    ))}
+                    {services.length === 0 && <li className="py-10 text-white/70">Belum ada layanan.</li>}
+                </ul>
+            </div>
+
+            <div
+                ref={photo}
+                aria-hidden
+                className={`pointer-events-none fixed top-0 left-0 z-30 hidden h-80 w-64 overflow-hidden transition-[clip-path] duration-500 ${snap} [@media(hover:hover)_and_(min-width:1024px)]:block`}
+                style={{ clipPath: withPhoto.some((s) => s.id === hovered) ? 'inset(0)' : 'inset(50%)' }}
+            >
+                {armed &&
+                    withPhoto.map((s) => (
+                        <img
+                            key={s.id}
+                            src={s.image_url as string}
+                            alt=""
+                            className={`absolute inset-0 size-full object-cover transition-opacity duration-300 ${hovered === s.id ? 'opacity-100' : 'opacity-0'}`}
+                        />
+                    ))}
+            </div>
+        </section>
+    );
 }
 
-const revealFrom: Record<string, gsap.TweenVars> = {
-    up: { y: 60 },
-    left: { x: -80 },
-    right: { x: 80 },
-    zoom: { scale: 0.85, y: 30 },
-    tilt: { y: 80, rotateX: -35, transformPerspective: 900, transformOrigin: '50% 100%' },
-};
+// Customers' words as slips pinned up in the shop. Hidden until the admin has real ones to show.
+function Testimonials({ label, title, items }: { label: string; title: string; items: Testimonial[] }) {
+    if (items.length === 0) return null;
+
+    return (
+        <section id="testimoni" className="bg-brand-2 relative scroll-mt-0 px-4 py-20 text-white sm:px-8 md:py-28">
+            <div className="mx-auto max-w-[1400px]">
+                <Tape tone="paper">{label}</Tape>
+                <h2 data-drift className="poster mt-3 text-[clamp(3rem,8vw,8.5rem)]">
+                    <Words text={title} />
+                </h2>
+                <ul className="mt-10 columns-1 gap-5 md:mt-14 md:columns-2 xl:columns-3">
+                    {items.map((t, i) => (
+                        <li key={t.id} data-reveal className="mb-5 break-inside-avoid">
+                            <figure
+                                className={`bg-paper text-ink px-5 pt-6 pb-10 sm:px-7 ${i % 2 ? 'rotate-[0.6deg]' : '-rotate-[0.6deg]'}`}
+                                style={tornEdge}
+                            >
+                                <blockquote className="text-lg leading-snug font-medium [overflow-wrap:anywhere] sm:text-xl">{t.quote}</blockquote>
+                                <figcaption className="border-ink/40 mt-5 border-t border-dashed pt-3 [overflow-wrap:anywhere]">
+                                    <span className="poster block text-[1.6rem]">{t.name}</span>
+                                    {t.device && (
+                                        <span className="text-ink/60 mt-1 block font-mono text-xs tracking-wider uppercase">{t.device}</span>
+                                    )}
+                                </figcaption>
+                            </figure>
+                        </li>
+                    ))}
+                </ul>
+            </div>
+        </section>
+    );
+}
 
 // Dotted globe with the shop marker; clicking it flies in and opens the detailed map.
 function LocationSection({ settings, lat, lng }: { settings: SiteSettings; lat: number; lng: number }) {
@@ -378,47 +517,45 @@ function LocationSection({ settings, lat, lng }: { settings: SiteSettings; lat: 
     }, [showMap]);
 
     return (
-        <section id="lokasi" data-section className="relative scroll-mt-24 overflow-hidden bg-black px-6 pt-16 pb-28 text-white sm:py-24">
-            <div
-                aria-hidden
-                data-speed="-40"
-                className="bg-brand/25 pointer-events-none absolute top-1/2 right-0 size-[36rem] -translate-y-1/2 rounded-full blur-3xl"
-            />
-            <div className="relative mx-auto grid max-w-6xl items-center gap-12 lg:grid-cols-[1fr_1.2fr]">
-                <div data-reveal="left">
-                    <span className="text-sm font-semibold tracking-wider text-[color-mix(in_srgb,var(--brand)_55%,white)] uppercase">
-                        {c.location_label}
-                    </span>
-                    <h2 className="mt-2 text-3xl font-extrabold tracking-tight sm:text-5xl">
+        <section
+            id="lokasi"
+            className="relative flex min-h-[100svh] scroll-mt-0 items-center overflow-hidden bg-black px-4 pt-20 pb-28 text-white sm:px-8 md:py-28"
+        >
+            <div className="relative mx-auto grid w-full max-w-[1400px] items-center gap-10 lg:grid-cols-[1fr_1.1fr]">
+                <div>
+                    <Tape tone="brand">{c.location_label}</Tape>
+                    <h2 data-drift className="poster mt-3 text-[clamp(3.25rem,9vw,9.5rem)]">
                         <Words text={c.location_title} />
                     </h2>
-                    <p className="mt-4 text-white/70">{c.location_text}</p>
-                    {settings.address && (
-                        <p className="mt-6 flex items-start gap-3 text-sm">
-                            <MapPin className="text-brand mt-0.5 size-5 shrink-0" /> {settings.address}
-                        </p>
-                    )}
-                    <div className="mt-8 flex flex-wrap gap-2 sm:gap-3">
-                        <button
-                            type="button"
-                            onClick={() => (showMap ? close() : setFocused(true))}
-                            disabled={focused && !showMap}
-                            className="bg-brand shadow-brand/40 inline-flex items-center gap-2 rounded-full px-5 py-3 text-sm font-semibold shadow-lg transition hover:scale-105 active:scale-95 disabled:opacity-60 sm:px-6 sm:text-base"
-                        >
-                            <MapPin className="size-4" /> {showMap ? 'Kembali ke globe' : 'Lihat lokasi'}
-                        </button>
-                        <a
-                            href={directions}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="inline-flex items-center gap-2 rounded-full border border-white/25 px-5 py-3 text-sm font-semibold transition hover:bg-white hover:text-black sm:px-6 sm:text-base"
-                        >
-                            <Navigation className="size-4" /> Petunjuk arah
-                        </a>
+                    <div data-reveal>
+                        <p className="mt-5 max-w-[42ch] text-base leading-snug text-white/75 sm:text-lg">{c.location_text}</p>
+                        {settings.address && (
+                            <p className="mt-6 flex items-start gap-3 border-t border-white/25 pt-4 font-mono text-sm">
+                                <MapPin className="mt-0.5 size-4 shrink-0" /> {settings.address}
+                            </p>
+                        )}
+                        <div className="mt-6 flex flex-wrap gap-2">
+                            <button
+                                type="button"
+                                onClick={() => (showMap ? close() : setFocused(true))}
+                                disabled={focused && !showMap}
+                                className={`${wipe} before:bg-brand inline-flex items-center gap-2 bg-white px-4 py-3 text-sm font-semibold text-black hover:text-white disabled:opacity-60 sm:px-6 sm:text-base`}
+                            >
+                                <MapPin className="size-4" /> {showMap ? 'Kembali ke globe' : 'Lihat lokasi'}
+                            </button>
+                            <a
+                                href={directions}
+                                target="_blank"
+                                rel="noreferrer"
+                                className={`${wipe} inline-flex items-center gap-2 border border-white/60 px-4 py-3 text-sm font-semibold before:bg-white hover:text-black sm:px-6 sm:text-base`}
+                            >
+                                <Navigation className="size-4" /> Petunjuk arah
+                            </a>
+                        </div>
                     </div>
                 </div>
 
-                <div data-reveal="zoom" className="relative mx-auto aspect-square w-full max-w-[560px]">
+                <div data-reveal="zoom" className="relative mx-auto aspect-square w-full max-w-[600px]">
                     <DottedGlobe
                         ref={globe}
                         lat={lat}
@@ -431,32 +568,30 @@ function LocationSection({ settings, lat, lng }: { settings: SiteSettings; lat: 
                     />
 
                     {!focused && (
-                        <>
-                            <div className="absolute right-2 bottom-2 flex flex-col overflow-hidden rounded-full border border-white/15 bg-white/10 backdrop-blur">
-                                <button
-                                    type="button"
-                                    aria-label="Perbesar"
-                                    onClick={() => globe.current?.zoomBy(1.5)}
-                                    className="grid size-9 place-items-center hover:bg-white/15"
-                                >
-                                    <Plus className="size-4" />
-                                </button>
-                                <button
-                                    type="button"
-                                    aria-label="Perkecil"
-                                    onClick={() => globe.current?.zoomBy(1 / 1.5)}
-                                    className="grid size-9 place-items-center hover:bg-white/15"
-                                >
-                                    <Minus className="size-4" />
-                                </button>
-                            </div>
-                        </>
+                        <div className="absolute right-0 bottom-0 flex flex-col border border-white/30 bg-black">
+                            <button
+                                type="button"
+                                aria-label="Perbesar"
+                                onClick={() => globe.current?.zoomBy(1.5)}
+                                className="grid size-10 place-items-center transition-colors hover:bg-white hover:text-black"
+                            >
+                                <Plus className="size-4" />
+                            </button>
+                            <button
+                                type="button"
+                                aria-label="Perkecil"
+                                onClick={() => globe.current?.zoomBy(1 / 1.5)}
+                                className="grid size-10 place-items-center border-t border-white/30 transition-colors hover:bg-white hover:text-black"
+                            >
+                                <Minus className="size-4" />
+                            </button>
+                        </div>
                     )}
 
                     {showMap && (
                         <div
                             ref={mapRef}
-                            className="absolute inset-0 overflow-hidden rounded-3xl border border-white/15 bg-neutral-900"
+                            className="absolute inset-0 overflow-hidden border border-white/30 bg-neutral-900"
                             style={{ clipPath: 'circle(0% at 50% 50%)' }}
                         >
                             <iframe
@@ -466,11 +601,11 @@ function LocationSection({ settings, lat, lng }: { settings: SiteSettings; lat: 
                                 loading="lazy"
                                 referrerPolicy="no-referrer-when-downgrade"
                             />
-                            <div className="absolute inset-x-3 top-3 flex items-center justify-between gap-2">
+                            <div className="absolute inset-x-2 top-2 flex items-center justify-between gap-2">
                                 <button
                                     type="button"
                                     onClick={close}
-                                    className="inline-flex items-center gap-1.5 rounded-full bg-black/80 px-3 py-2 text-xs font-semibold backdrop-blur transition hover:bg-black"
+                                    className="inline-flex items-center gap-1.5 bg-black px-3 py-2 text-xs font-semibold transition-colors hover:bg-white hover:text-black"
                                 >
                                     <X className="size-3.5" /> Tutup peta
                                 </button>
@@ -478,7 +613,7 @@ function LocationSection({ settings, lat, lng }: { settings: SiteSettings; lat: 
                                     href={openInMaps}
                                     target="_blank"
                                     rel="noreferrer"
-                                    className="bg-brand inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-xs font-semibold shadow-lg transition hover:brightness-110"
+                                    className="bg-brand inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold transition-colors hover:bg-black"
                                 >
                                     Buka di Google Maps <ExternalLink className="size-3.5" />
                                 </a>
@@ -491,40 +626,61 @@ function LocationSection({ settings, lat, lng }: { settings: SiteSettings; lat: 
     );
 }
 
-export default function Welcome({ services, showcases }: { services: Service[]; showcases: Showcase[] }) {
-    const { settings } = usePage<SharedData>().props;
+const revealFrom: Record<string, gsap.TweenVars> = {
+    up: { y: 40 },
+    zoom: { scale: 0.88, y: 30 },
+};
+
+export default function Welcome({ services, showcases, testimonials }: { services: Service[]; showcases: Showcase[]; testimonials: Testimonial[] }) {
+    const { settings, errors: pageErrors } = usePage<SharedData>().props;
     const c = settings.content;
-    const steps = stepIcons.map((icon, i) => ({ icon, title: c[`step${i + 1}_title`], text: c[`step${i + 1}_text`] }));
-    const categories = useMemo(() => ['Semua', ...new Set(services.map((s) => s.category))], [services]);
-    const [category, setCategory] = useState('Semua');
-    const [sent, setSent] = useState(false);
-    const shown = category === 'Semua' ? services : services.filter((s) => s.category === category);
-    const tunnelImages = useMemo(
+    const steps = [1, 2, 3].map((n) => ({ title: c[`step${n}_title`], text: c[`step${n}_text`], status: c[`step${n}_status`] }));
+    const [sentNota, setSentNota] = useState<number | null>(null);
+    // Price 0 means "ask us", which is no price to advertise.
+    const prices = services.map((s) => s.price_from).filter((price) => price > 0);
+    const cheapest = prices.length ? Math.min(...prices) : null;
+    const complaints = useMemo(
         () =>
-            [
-                ...showcases.map((s) => ({ src: s.image_url, title: s.title })),
-                { src: settings.scroll_image_url, title: c.scroll_label },
-                ...services.map((s) => ({ src: s.image_url, title: s.name })),
-            ].filter((img): img is TunnelImage => !!img.src),
-        [showcases, services, settings.scroll_image_url, c.scroll_label],
+            c.marquee
+                .split(',')
+                .map((t) => t.trim())
+                .filter(Boolean),
+        [c.marquee],
     );
+    const tunnelImages = useMemo(() => {
+        const all = [
+            ...showcases.map((s) => ({ src: s.image_url, title: s.title })),
+            { src: settings.scroll_image_url, title: c.scroll_label },
+            ...services.map((s) => ({ src: s.image_url, title: s.name })),
+        ].filter((img): img is TunnelImage => !!img.src);
+        return all.filter((img, i) => all.findIndex((other) => other.src === img.src) === i);
+    }, [showcases, services, settings.scroll_image_url, c.scroll_label]);
 
-    const { data, setData, post, processing, errors, reset } = useForm({ service_id: '', name: '', phone: '', device: '', complaint: '' });
+    const { data, setData, post, processing, errors, reset } = useForm({
+        service_id: '',
+        name: '',
+        phone: '',
+        device: '',
+        complaint: '',
+        website: '',
+    });
 
+    const goToForm = () => document.getElementById('pesan')?.scrollIntoView({ behavior: 'smooth' });
     const orderService = (id: number) => {
         setData('service_id', String(id));
-        document.getElementById('pesan')?.scrollIntoView({ behavior: 'smooth' });
+        goToForm();
     };
 
     const submit: FormEventHandler = (e) => {
         e.preventDefault();
+        setSentNota(null);
         post(route('orders.store'), {
             preserveScroll: true,
             onSuccess: (page) => {
+                const { nota, wa_url } = page.props.flash as SharedData['flash'];
                 reset();
-                setSent(true);
-                const url = (page.props.flash as SharedData['flash']).wa_url;
-                if (url) window.location.href = url;
+                setSentNota(nota);
+                if (wa_url) window.location.href = wa_url;
             },
         });
     };
@@ -532,155 +688,223 @@ export default function Welcome({ services, showcases }: { services: Service[]; 
     useEffect(() => {
         const mm = gsap.matchMedia();
         mm.add('(prefers-reduced-motion: no-preference)', () => {
-            // Opening sequence: logo screen, two-layer curtain lifts, then the page builds itself up.
-            gsap.timeline({ defaults: { ease: 'power3.out' } })
-                .from('[data-intro-logo]', { scale: 0.4, rotate: -15, opacity: 0, duration: 0.7, ease: 'back.out(1.8)' })
-                .from('[data-intro-name]', { y: 24, opacity: 0, letterSpacing: '0.5em', duration: 0.6 }, '-=0.3')
-                .to('[data-intro-bar]', { scaleX: 1, duration: 0.7, ease: 'power2.inOut' }, '-=0.2')
-                .to('[data-intro-layer]', { yPercent: -100, duration: 0.9, ease: 'power4.inOut', stagger: { each: 0.14, from: 'end' } })
-                .set('[data-intro]', { display: 'none' })
-                .from('[data-nav] > *', { y: -40, opacity: 0, duration: 0.6, stagger: 0.1 }, '-=0.5')
-                .from('[data-bottom-nav]', { yPercent: 150, duration: 0.7 }, '<')
-                .fromTo('[data-hero] h1', { y: 80, clipPath: 'inset(100% 0 0 0)' }, { y: 0, clipPath: 'inset(0% 0 0 0)', duration: 1 }, '<')
-                .from('[data-hero] > :not(h1)', { y: 40, opacity: 0, duration: 0.8, stagger: 0.12 }, '-=0.6')
-                .from('[data-crowd]', { y: 140, opacity: 0, duration: 1.1 }, '-=0.7')
-                .from('[data-marquee]', { xPercent: -100, duration: 1 }, '-=0.9');
+            // Opening sequence, like switching on an old TV: the picture collapses into a bright line, the line opens up
+            // into the page with a flicker, then the poster builds itself up.
+            gsap.timeline({ defaults: { ease: 'expo.out' } })
+                .from('[data-intro-name]', { y: 12, opacity: 0, duration: 0.4 })
+                .to('[data-intro-bar]', { scaleX: 1, duration: 0.6, ease: 'power2.inOut' }, 0)
+                .to('[data-intro-card]', { scaleY: 0.012, scaleX: 1.5, opacity: 0, duration: 0.24, ease: 'power3.in' })
+                .fromTo('[data-intro-line]', { scaleX: 0 }, { scaleX: 1, duration: 0.3 }, '-=0.06')
+                .addLabel('open')
+                .to('[data-intro-top]', { yPercent: -100, duration: 0.75, ease: 'expo.inOut' }, 'open')
+                .to('[data-intro-bottom]', { yPercent: 100, duration: 0.75, ease: 'expo.inOut' }, 'open')
+                .to('[data-intro-line]', { opacity: 0, scaleY: 12, duration: 0.3, ease: 'power2.out' }, 'open+=0.12')
+                .fromTo(
+                    '[data-intro-flash]',
+                    { opacity: 0.85 },
+                    { keyframes: { opacity: [0.85, 0.2, 0.55, 0] }, duration: 0.55, ease: 'none' },
+                    'open+=0.12',
+                )
+                .addLabel('build', 'open+=0.3')
+                .from('[data-hero-line]', { yPercent: 115, skewY: 5, duration: 1, stagger: 0.09 }, 'build')
+                .fromTo(
+                    '[data-scribble]',
+                    { clipPath: 'inset(-50% 100% -50% 0)' },
+                    { clipPath: 'inset(-50% 0% -50% 0)', duration: 0.7, ease: 'power2.inOut' },
+                    'build+=0.55',
+                )
+                .from('[data-sticker]', { scale: 2.2, rotation: 16, opacity: 0, duration: 0.42, ease: 'back.out(2.4)' }, 'build+=0.8')
+                .from('[data-hero-meta] > *', { y: 24, opacity: 0, duration: 0.7, stagger: 0.08 }, 'build+=0.35')
+                .from('[data-crowd]', { yPercent: 45, duration: 1.3 }, 'build+=0.1')
+                .from('[data-nav]', { yPercent: -160, duration: 0.8 }, 'build+=0.3')
+                .from('[data-bottom-nav]', { yPercent: 160, duration: 0.8 }, 'build+=0.3')
+                .set('[data-intro]', { display: 'none' }, 'open+=0.8');
 
-            // Reading progress bar along the top edge.
+            // Reading progress along the top edge.
             gsap.to('[data-progress]', { scaleX: 1, ease: 'none', scrollTrigger: { start: 0, end: 'max', scrub: 0.3 } });
 
-            // Hero text drifts up and fades as the page leaves it.
-            gsap.to('[data-hero]', {
-                yPercent: -35,
-                opacity: 0,
-                ease: 'none',
-                scrollTrigger: { trigger: '#top', start: 'top top', end: 'bottom top', scrub: true },
-            });
+            // While the next section slides over the pinned hero: the text lifts, the crowd sinks, the red dims.
+            gsap.timeline({ scrollTrigger: { start: 0, end: () => window.innerHeight, scrub: true }, defaults: { ease: 'none' } })
+                .to('[data-hero]', { y: () => -window.innerHeight * 0.14 }, 0)
+                .to('[data-crowd]', { y: () => window.innerHeight * 0.12 }, 0)
+                .to('[data-hero-dim]', { opacity: 0.6 }, 0);
 
-            // data-reveal="up|left|right|zoom|tilt": where the element comes in from. Plays again in reverse when
-            // scrolling back up past it, so the page moves in both directions.
-            const hidden = (el: Element) => ({ opacity: 0, ...(revealFrom[(el as HTMLElement).dataset.reveal ?? ''] ?? revealFrom.up) });
-            gsap.utils.toArray<HTMLElement>('[data-reveal]').forEach((el) => gsap.set(el, hidden(el)));
-            ScrollTrigger.batch('[data-reveal]', {
-                start: 'top 88%',
-                onEnter: (els) =>
-                    gsap.to(els, { x: 0, y: 0, scale: 1, rotateX: 0, opacity: 1, duration: 0.9, stagger: 0.12, ease: 'power3.out', overwrite: true }),
-                onLeaveBack: (els) => els.forEach((el) => gsap.to(el, { ...hidden(el), duration: 0.5, ease: 'power2.in', overwrite: true })),
+            // Complaint ribbon: always drifting, sped up by scrolling, reversed when scrolling back up, leaning with the speed.
+            const setRibbonX = gsap.quickSetter('[data-marquee-track]', 'xPercent');
+            const lean = gsap.quickTo('[data-marquee-track]', 'skewX', { duration: 0.5, ease: 'power3.out' });
+            let ribbonX = 0;
+            let direction = -1;
+            let boost = 0;
+            let settle = 0;
+            const ribbon = ScrollTrigger.create({
+                trigger: '[data-marquee]',
+                start: 'top bottom',
+                end: 'bottom top',
+                onUpdate: (self) => {
+                    const velocity = self.getVelocity();
+                    direction = self.direction === 1 ? -1 : 1;
+                    boost = Math.min(Math.abs(velocity) / 500, 8);
+                    lean(gsap.utils.clamp(-9, 9, velocity / -220));
+                    clearTimeout(settle);
+                    settle = window.setTimeout(() => lean(0), 120);
+                },
             });
+            const driftRibbon = (_time: number, delta: number) => {
+                if (ribbon.progress === 1) return;
+                boost *= 0.94;
+                // Four identical copies in the track, so wrapping at a quarter of its width is seamless.
+                ribbonX = gsap.utils.wrap(-25, 0, ribbonX + direction * (0.012 + boost * 0.012) * (delta / 16));
+                setRibbonX(ribbonX);
+            };
+            gsap.ticker.add(driftRibbon);
 
-            // Headings: words rise one by one, tied to the scroll position.
-            gsap.utils.toArray<HTMLElement>('h2:has([data-word])').forEach((h) =>
-                gsap.from(h.querySelectorAll('[data-word]'), {
-                    yPercent: 110,
-                    rotate: 8,
-                    stagger: 0.08,
-                    ease: 'none',
-                    scrollTrigger: { trigger: h, start: 'top 92%', end: 'top 60%', scrub: 0.6 },
+            // The statement lights up word by word.
+            gsap.fromTo(
+                '[data-lit-word]',
+                { opacity: 0.13 },
+                { opacity: 1, stagger: 0.1, ease: 'none', scrollTrigger: { trigger: '[data-lit]', start: 'top 80%', end: 'bottom 62%', scrub: 0.4 } },
+            );
+
+            // Label tape gets slapped on.
+            gsap.utils.toArray<HTMLElement>('[data-tape]').forEach((el) =>
+                gsap.from(el, {
+                    scale: 1.9,
+                    rotation: '+=7',
+                    opacity: 0,
+                    duration: 0.45,
+                    ease: 'back.out(2.2)',
+                    scrollTrigger: { trigger: el, start: 'top 90%', toggleActions: 'play none none reverse' },
                 }),
             );
 
-            // Dark sections grow from a rounded card to full width as they come up.
+            // Headings: words rise out of their boxes.
+            gsap.utils.toArray<HTMLElement>('h2:has([data-word])').forEach((h) =>
+                gsap.from(h.querySelectorAll('[data-word]'), {
+                    yPercent: 118,
+                    duration: 0.95,
+                    stagger: 0.05,
+                    ease: 'expo.out',
+                    scrollTrigger: { trigger: h, start: 'top 90%', toggleActions: 'play none none reverse' },
+                }),
+            );
+
+            // ...while the biggest ones also slide in from the side, tied to the scroll position.
             gsap.utils
-                .toArray<HTMLElement>('[data-section]')
+                .toArray<HTMLElement>('[data-drift]')
                 .forEach((el) =>
                     gsap.fromTo(
                         el,
-                        { scale: 0.9, borderRadius: 48 },
-                        { scale: 1, borderRadius: 0, ease: 'none', scrollTrigger: { trigger: el, start: 'top bottom', end: 'top 25%', scrub: true } },
+                        { x: () => window.innerWidth * 0.07 },
+                        { x: 0, ease: 'none', scrollTrigger: { trigger: el, start: 'top bottom', end: 'top 40%', scrub: 0.5 } },
                     ),
                 );
 
-            // The red ribbon leans with the scroll speed and straightens when scrolling stops.
-            const skew = gsap.quickTo('[data-marquee]', 'skewX', { duration: 0.5, ease: 'power3.out' });
-            let settle: number;
-            ScrollTrigger.create({
-                onUpdate: (self) => {
-                    skew(gsap.utils.clamp(-12, 12, self.getVelocity() / -200));
-                    clearTimeout(settle);
-                    settle = window.setTimeout(() => skew(0), 120);
-                },
-            });
-
-            // data-speed: parallax drift (in % of the element's height) while its section crosses the screen.
-            gsap.utils.toArray<HTMLElement>('[data-speed]').forEach((el) =>
-                gsap.to(el, {
-                    yPercent: Number(el.dataset.speed),
-                    ease: 'none',
-                    scrollTrigger: { trigger: el.closest('section') ?? el, start: 'top bottom', end: 'bottom top', scrub: true },
+            // Price list rules are drawn across before their row appears.
+            gsap.utils.toArray<HTMLElement>('[data-rule]').forEach((el) =>
+                gsap.from(el, {
+                    scaleX: 0,
+                    duration: 1.2,
+                    ease: 'expo.out',
+                    scrollTrigger: { trigger: el, start: 'top 94%', toggleActions: 'play none none reverse' },
                 }),
             );
+
+            // The service slip feeds out of the slot in small steps, the way a receipt printer does.
+            gsap.from('[data-ticket]', {
+                yPercent: -100,
+                duration: 1.5,
+                ease: 'steps(30)',
+                scrollTrigger: { trigger: '[data-printer]', start: 'top 72%', toggleActions: 'play none none reverse' },
+            });
+
+            // data-reveal="up|zoom": plays again in reverse when scrolling back up past it, so the page moves both ways.
+            const hidden = (el: Element) => ({ opacity: 0, ...(revealFrom[(el as HTMLElement).dataset.reveal ?? ''] ?? revealFrom.up) });
+            gsap.utils.toArray<HTMLElement>('[data-reveal]').forEach((el) => gsap.set(el, hidden(el)));
+            ScrollTrigger.batch('[data-reveal]', {
+                start: 'top 90%',
+                onEnter: (els) => gsap.to(els, { y: 0, scale: 1, opacity: 1, duration: 0.9, stagger: 0.07, ease: 'expo.out', overwrite: true }),
+                onLeaveBack: (els) => els.forEach((el) => gsap.to(el, { ...hidden(el), duration: 0.4, ease: 'power2.in', overwrite: true })),
+            });
+
+            // Web fonts change how headings wrap, which moves everything measured above.
+            document.fonts?.ready.then(() => ScrollTrigger.refresh());
+
+            return () => {
+                gsap.ticker.remove(driftRibbon);
+                clearTimeout(settle);
+            };
         });
         return () => mm.revert();
     }, []);
 
     return (
         <div
-            className="min-h-screen overflow-x-clip bg-white font-sans text-neutral-900 antialiased"
+            className="bg-paper text-ink selection:bg-brand min-h-screen overflow-x-clip font-sans antialiased selection:text-white"
             style={{ '--brand': settings.primary_color, '--brand-2': settings.secondary_color } as CSSProperties}
         >
-            <Head title={settings.tagline ? `${settings.site_name} — ${settings.tagline}` : settings.site_name}>
-                <meta name="description" content={settings.hero_subtitle ?? settings.site_name} />
-                {settings.logo_url && <link rel="icon" href={settings.logo_url} />}
-            </Head>
+            <Head title={`${c.seo_title} | ${settings.site_name}`} />
 
-            <div
-                data-progress
-                aria-hidden
-                className="from-brand to-brand-2 fixed inset-x-0 top-0 z-[60] h-1 origin-left scale-x-0 bg-gradient-to-r"
-            />
-            {/* Opening screen; lifted by the intro timeline, never shown with reduced motion. */}
+            <div data-progress aria-hidden className="bg-brand fixed inset-x-0 top-0 z-[60] h-[3px] origin-left scale-x-0 shadow-[0_1px_0_white]" />
+
+            {/* Opening screen, played by the intro timeline; never shown with reduced motion. */}
             <div data-intro aria-hidden className="pointer-events-none fixed inset-0 z-[100] motion-reduce:hidden">
-                <div data-intro-layer className="bg-brand absolute inset-0" />
-                <div data-intro-layer className="bg-brand-2 absolute inset-0 grid place-items-center">
-                    <div className="flex flex-col items-center gap-6 px-6 text-center">
-                        <div data-intro-logo className="rounded-3xl bg-white p-4 shadow-2xl shadow-black/40">
-                            <Logo settings={settings} className="size-20 sm:size-24" />
+                <div data-intro-flash className="absolute inset-0 bg-white opacity-0" />
+                <div data-intro-top className="bg-ink absolute inset-x-0 top-0 h-1/2" />
+                <div data-intro-bottom className="bg-ink absolute inset-x-0 bottom-0 h-1/2" />
+                {/* Same size and spot as the first paint in app.blade.php, so the hand-over doesn't jump. */}
+                <div data-intro-card className="absolute inset-0 grid place-items-center">
+                    <div className="relative">
+                        <div className="grid size-28 place-items-center bg-white">
+                            <Logo settings={settings} className="size-20" />
                         </div>
-                        <p data-intro-name className="text-sm font-extrabold tracking-[0.25em] text-white uppercase sm:text-xl sm:tracking-[0.3em]">
-                            {settings.site_name}
-                        </p>
-                        <span className="block h-0.5 w-48 overflow-hidden rounded-full bg-white/15">
-                            <span data-intro-bar className="bg-brand block h-full origin-left scale-x-0" />
-                        </span>
+                        <div className="absolute top-full left-1/2 mt-5 flex w-[90vw] -translate-x-1/2 flex-col items-center gap-3">
+                            <p data-intro-name className="poster text-paper text-center text-2xl leading-none">
+                                {settings.site_name}
+                            </p>
+                            <span className="block h-px w-40 bg-white/20">
+                                <span data-intro-bar className="block h-full origin-left scale-x-0 bg-white" />
+                            </span>
+                        </div>
                     </div>
                 </div>
-            </div>
-            <Navbar settings={settings} />
-            <Hero settings={settings} />
-            <Marquee
-                items={[
-                    ...categories.slice(1),
-                    ...c.marquee
-                        .split(',')
-                        .map((t) => t.trim())
-                        .filter(Boolean),
-                ]}
-            />
-
-            <ContainerScroll
-                id="tentang"
-                titleComponent={
-                    <div className="mb-20 px-4">
-                        <span className="text-brand text-sm font-semibold tracking-wider uppercase">{c.scroll_label}</span>
-                        <h2 className="mt-3 text-3xl font-extrabold tracking-tight text-balance sm:text-5xl md:text-6xl">
-                            <span className="from-brand-2 to-brand bg-gradient-to-r bg-clip-text text-transparent">{c.scroll_title}</span>
-                        </h2>
-                    </div>
-                }
-            >
-                <img
-                    src={settings.scroll_image_url}
-                    alt={c.scroll_title}
-                    className="mx-auto h-full w-full rounded-2xl object-cover object-left-top"
-                    draggable={false}
+                <span
+                    data-intro-line
+                    className="absolute inset-x-0 top-1/2 block h-[2px] -translate-y-1/2 scale-x-0 bg-white shadow-[0_0_24px_4px_rgb(255_255_255/0.7)]"
                 />
-            </ContainerScroll>
+            </div>
 
-            {tunnelImages.length > 0 && (
-                <PerspectiveTunnel images={tunnelImages} label={c.tunnel_label} title={c.tunnel_title} text={c.tunnel_text} />
-            )}
+            <Navbar settings={settings} />
 
-            <div data-section className="overflow-hidden">
+            {/* The hero stays pinned only for as long as these two sections take to cover it. */}
+            <div className="relative">
+                <Hero settings={settings} cheapest={cheapest} />
+                <div className="relative z-10">
+                    <Marquee items={complaints} />
+                    <Statement label={c.scroll_label} text={c.about_text} />
+                </div>
+            </div>
+
+            <>
+                <ContainerScroll
+                    titleComponent={
+                        <h2 className="poster text-[clamp(2.75rem,7.5vw,8rem)]">
+                            <Words text={c.scroll_title} />
+                        </h2>
+                    }
+                >
+                    <img
+                        src={settings.scroll_image_url}
+                        alt={c.scroll_title}
+                        loading="lazy"
+                        className="h-full w-full object-cover"
+                        draggable={false}
+                    />
+                </ContainerScroll>
+
+                {tunnelImages.length > 0 && (
+                    <PerspectiveTunnel images={tunnelImages} label={c.tunnel_label} title={c.tunnel_title} text={c.tunnel_text} />
+                )}
+
                 <CoverFlowCarousel
                     id="hasil"
                     className="scroll-mt-0"
@@ -695,196 +919,181 @@ export default function Welcome({ services, showcases }: { services: Service[]; 
                             desc: s.description,
                             img: s.image_url,
                             icon: <Icon />,
-                            ctaText: 'Pesan servis serupa',
+                            ctaText: c.showcase_cta,
                         };
                     })}
-                    onCtaClick={() => document.getElementById('pesan')?.scrollIntoView({ behavior: 'smooth' })}
+                    onCtaClick={goToForm}
                 />
-            </div>
 
-            <section id="layanan" className="mx-auto max-w-6xl scroll-mt-24 px-6 py-16 sm:py-24">
-                <div data-reveal className="mx-auto max-w-2xl text-center">
-                    <span className="text-brand text-sm font-semibold tracking-wider uppercase">{c.services_label}</span>
-                    <h2 className="mt-2 text-3xl font-extrabold tracking-tight sm:text-5xl">
-                        <Words text={c.services_title} />
-                    </h2>
-                </div>
+                <BeforeAfter label={c.compare_label} title={c.compare_title} items={showcases.filter((s) => s.image_url && s.before_image_url)} />
 
-                {/* Phones: one swipeable row instead of a pile of wrapped chips. */}
-                <div
-                    data-reveal
-                    className="-mx-6 mt-8 flex gap-2 overflow-x-auto px-6 pb-2 [scrollbar-width:none] sm:mx-0 sm:mt-10 sm:flex-wrap sm:justify-center sm:overflow-visible sm:px-0 sm:pb-0"
-                >
-                    {categories.map((c) => (
-                        <button
-                            key={c}
-                            type="button"
-                            onClick={() => setCategory(c)}
-                            className={`shrink-0 rounded-full px-5 py-2 text-sm font-medium transition ${c === category ? 'bg-brand shadow-brand/30 text-white shadow-lg' : 'bg-neutral-100 text-neutral-700 hover:bg-neutral-200'}`}
-                        >
-                            {c}
-                        </button>
-                    ))}
-                </div>
+                <PriceList settings={settings} services={services} onOrder={orderService} />
 
-                {/* Phones: swipe sideways through the cards, the next one peeking in, instead of six screens of scrolling. */}
-                <div
-                    key={category}
-                    className="-mx-6 mt-6 flex snap-x snap-mandatory scroll-px-6 gap-4 overflow-x-auto px-6 py-4 [scrollbar-width:none] sm:mx-0 sm:mt-12 sm:grid sm:grid-cols-2 sm:gap-6 sm:overflow-visible sm:p-0 lg:grid-cols-3"
-                >
-                    {shown.map((service) => (
-                        <div key={service.id} data-reveal="zoom" className="w-[82vw] max-w-sm shrink-0 snap-start sm:w-auto sm:max-w-none">
-                            <ServiceCard service={service} onOrder={() => orderService(service.id)} />
-                        </div>
-                    ))}
-                </div>
-                {services.length === 0 && <p className="mt-12 text-center text-neutral-500">Belum ada layanan.</p>}
-            </section>
+                <SignalSteps id="cara-kerja" label={c.steps_label} title={c.steps_title} steps={steps} />
 
-            <section id="cara-kerja" data-section className="bg-brand-2 relative scroll-mt-24 overflow-hidden px-6 py-16 text-white sm:py-24">
-                <div
-                    aria-hidden
-                    data-speed="60"
-                    className="bg-brand/30 absolute -top-32 left-1/2 size-[40rem] -translate-x-1/2 rounded-full blur-3xl"
-                />
-                <div className="relative mx-auto max-w-6xl">
-                    <div data-reveal className="mx-auto max-w-2xl text-center">
-                        <span className="text-sm font-semibold tracking-wider text-white/60 uppercase">{c.steps_label}</span>
-                        <h2 className="mt-2 text-3xl font-extrabold tracking-tight sm:text-5xl">
-                            <Words text={c.steps_title} />
-                        </h2>
-                    </div>
-                    <div className="mt-10 grid gap-4 md:mt-14 md:grid-cols-3 md:gap-6">
-                        {steps.map(({ icon: Icon, title, text }, i) => (
-                            <div
-                                key={i}
-                                data-reveal="tilt"
-                                className="group hover:border-brand/60 relative grid grid-cols-[auto_1fr] gap-x-4 rounded-3xl border border-white/10 bg-white/5 p-5 backdrop-blur transition hover:bg-white/10 md:block md:p-8"
-                            >
-                                <span
-                                    data-speed="-80"
-                                    className="absolute top-6 right-8 text-6xl font-black text-white/5 transition group-hover:text-white/10"
-                                >
-                                    0{i + 1}
-                                </span>
-                                <span className="bg-brand shadow-brand/40 row-span-2 grid size-12 place-items-center rounded-2xl shadow-lg transition group-hover:scale-110 group-hover:-rotate-6 md:size-14">
-                                    <Icon className="size-7" />
-                                </span>
-                                <h3 className="text-lg font-bold md:mt-6 md:text-xl">{title}</h3>
-                                <p className="mt-1 text-sm text-white/70 md:mt-2 md:text-base">{text}</p>
+                <Testimonials label={c.testimonials_label} title={c.testimonials_title} items={testimonials} />
+
+                <section id="pesan" className="bg-brand relative scroll-mt-0 px-4 pt-20 pb-28 text-white sm:px-8 md:py-28">
+                    <div className="mx-auto grid max-w-[1400px] gap-10 lg:grid-cols-12 lg:gap-8">
+                        <div className="lg:sticky lg:top-24 lg:col-span-6 lg:self-start">
+                            <Tape>{c.order_label}</Tape>
+                            <h2 data-drift className="poster mt-3 text-[clamp(3.25rem,9vw,9.5rem)]">
+                                <Words text={c.order_title} />
+                            </h2>
+                            <div data-reveal>
+                                <p className="mt-5 max-w-[40ch] text-base leading-snug sm:text-lg">{c.order_text}</p>
+                                <div className="mt-6 space-y-2 border-t border-white/40 pt-4 font-mono text-sm">
+                                    {settings.whatsapp && (
+                                        <a
+                                            href={`https://wa.me/${settings.whatsapp}`}
+                                            target="_blank"
+                                            rel="noreferrer"
+                                            className="flex items-center gap-3 hover:underline"
+                                        >
+                                            <MessageCircle className="size-4 shrink-0" /> +{settings.whatsapp}
+                                        </a>
+                                    )}
+                                    {settings.address && (
+                                        <p className="flex items-start gap-3">
+                                            <MapPin className="mt-0.5 size-4 shrink-0" /> {settings.address}
+                                        </p>
+                                    )}
+                                    <Link href={route('track')} className="flex items-center gap-3 hover:underline">
+                                        <ClipboardList className="size-4 shrink-0" /> {c.order_track}
+                                    </Link>
+                                </div>
                             </div>
-                        ))}
+                        </div>
+
+                        <div data-printer className="lg:col-span-6 xl:col-span-5 xl:col-start-8">
+                            <div aria-hidden className="bg-ink relative z-10 h-3 shadow-[0_6px_10px_rgb(0_0_0/0.35)]" />
+                            <div className="-mt-1.5 overflow-hidden px-2 sm:px-3">
+                                <form data-ticket onSubmit={submit} className="bg-paper text-ink px-5 pt-7 pb-10 sm:px-7" style={tornEdge}>
+                                    <div className="border-ink/40 flex items-center justify-between gap-3 border-b border-dashed pb-4">
+                                        <div className="flex items-center gap-3">
+                                            <Logo settings={settings} className="size-10 shrink-0" />
+                                            <span className="poster text-[2rem] leading-none">{c.order_ticket}</span>
+                                        </div>
+                                        <span className="text-ink/60 font-mono text-xs whitespace-nowrap">
+                                            {new Date().toLocaleDateString('id-ID')}
+                                        </span>
+                                    </div>
+
+                                    {sentNota && (
+                                        <p className="bg-ink text-paper mt-4 flex items-start gap-2 px-3 py-2.5 text-sm">
+                                            <CheckCircle2 className="mt-0.5 size-4 shrink-0" />
+                                            <span>
+                                                Tercatat dengan nomor nota #{sentNota}.{' '}
+                                                {settings.whatsapp ? 'Membuka WhatsApp…' : 'Kami akan menghubungi Anda.'}{' '}
+                                                <Link href={route('track', { nota: sentNota })} className="underline">
+                                                    Cek status
+                                                </Link>
+                                            </span>
+                                        </p>
+                                    )}
+
+                                    {/* Off-screen rather than display:none: bots skip fields that are plainly hidden. */}
+                                    <input
+                                        name="website"
+                                        aria-hidden
+                                        tabIndex={-1}
+                                        autoComplete="off"
+                                        className="absolute left-[-9999px]"
+                                        value={data.website}
+                                        onChange={(e) => setData('website', e.target.value)}
+                                    />
+
+                                    <div className="mt-5 space-y-5">
+                                        <label className="block">
+                                            <span className={fieldLabel}>Layanan</span>
+                                            <select className={field} value={data.service_id} onChange={(e) => setData('service_id', e.target.value)}>
+                                                <option value="">Belum tahu / lainnya</option>
+                                                {services.map((s) => (
+                                                    <option key={s.id} value={s.id}>
+                                                        {s.name}
+                                                    </option>
+                                                ))}
+                                            </select>
+                                        </label>
+                                        <div className="grid gap-5 sm:grid-cols-2">
+                                            <label className="block">
+                                                <span className={fieldLabel}>Nama</span>
+                                                <input
+                                                    className={field}
+                                                    value={data.name}
+                                                    onChange={(e) => setData('name', e.target.value)}
+                                                    required
+                                                    maxLength={100}
+                                                    autoComplete="name"
+                                                />
+                                                {errors.name && <span className="text-brand mt-1 block text-xs">{errors.name}</span>}
+                                            </label>
+                                            <label className="block">
+                                                <span className={fieldLabel}>No. HP / WhatsApp</span>
+                                                <input
+                                                    className={field}
+                                                    type="tel"
+                                                    value={data.phone}
+                                                    onChange={(e) => setData('phone', e.target.value)}
+                                                    required
+                                                    maxLength={20}
+                                                    autoComplete="tel"
+                                                />
+                                                {errors.phone && <span className="text-brand mt-1 block text-xs">{errors.phone}</span>}
+                                            </label>
+                                        </div>
+                                        <label className="block">
+                                            <span className={fieldLabel}>Merek / tipe alat</span>
+                                            <input
+                                                className={field}
+                                                value={data.device}
+                                                onChange={(e) => setData('device', e.target.value)}
+                                                required
+                                                maxLength={100}
+                                                placeholder="mis. TV Samsung 43 inci"
+                                            />
+                                            {errors.device && <span className="text-brand mt-1 block text-xs">{errors.device}</span>}
+                                        </label>
+                                        <label className="block">
+                                            <span className={fieldLabel}>Keluhan</span>
+                                            {/* Ruled like a paper form: the rules line up with the text. */}
+                                            <textarea
+                                                className="placeholder:text-ink/35 focus:border-brand border-ink/35 text-ink w-full resize-y rounded-none border-0 border-b bg-[repeating-linear-gradient(transparent,transparent_31px,rgb(14_16_19/0.18)_31px,rgb(14_16_19/0.18)_32px)] text-base leading-8 outline-none sm:text-[15px]"
+                                                rows={3}
+                                                value={data.complaint}
+                                                onChange={(e) => setData('complaint', e.target.value)}
+                                                required
+                                                maxLength={1000}
+                                                placeholder="mis. ada suara, tapi gambarnya hilang"
+                                            />
+                                            {errors.complaint && <span className="text-brand mt-1 block text-xs">{errors.complaint}</span>}
+                                        </label>
+                                    </div>
+
+                                    {/* Not tied to one field: the page was open too long, too many tries, or the chosen service was just removed. */}
+                                    {(pageErrors.form || errors.service_id || errors.website) && (
+                                        <p role="alert" className="text-brand mt-5 text-sm font-medium">
+                                            {pageErrors.form || errors.service_id || errors.website}
+                                        </p>
+                                    )}
+
+                                    <button
+                                        disabled={processing}
+                                        className={`${wipe} bg-ink before:bg-brand mt-6 flex w-full items-center justify-between gap-2 px-5 py-4 font-semibold text-white disabled:opacity-60`}
+                                    >
+                                        {c.order_button}
+                                        {processing ? <LoaderCircle className="size-5 animate-spin" /> : <ArrowRight className="size-5" />}
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
                     </div>
-                </div>
-            </section>
+                </section>
 
-            <section id="pesan" className="mx-auto grid max-w-6xl scroll-mt-24 gap-10 px-6 pt-16 pb-28 sm:py-24 lg:grid-cols-2 lg:gap-12">
-                <div data-reveal="left" className="flex flex-col justify-center">
-                    <span className="text-brand text-sm font-semibold tracking-wider uppercase">{c.order_label}</span>
-                    <h2 className="mt-2 text-3xl font-extrabold tracking-tight sm:text-5xl">
-                        <Words text={c.order_title} />
-                    </h2>
-                    <p className="mt-4 text-neutral-600">{c.order_text}</p>
-                    <ul className="mt-8 space-y-3 text-sm">
-                        {settings.whatsapp && (
-                            <li className="flex items-center gap-3">
-                                <MessageCircle className="text-brand size-5" /> +{settings.whatsapp.replace(/\D/g, '')}
-                            </li>
-                        )}
-                        {settings.address && (
-                            <li className="flex items-center gap-3">
-                                <MapPin className="text-brand size-5" /> {settings.address}
-                            </li>
-                        )}
-                    </ul>
-                </div>
-
-                <form
-                    data-reveal="right"
-                    onSubmit={submit}
-                    className="shadow-brand/10 relative space-y-4 rounded-3xl border border-neutral-200 bg-white p-6 shadow-2xl sm:p-8"
-                >
-                    <div aria-hidden className="from-brand to-brand-2 absolute inset-x-8 -top-px h-px bg-gradient-to-r" />
-                    {sent && (
-                        <p className="flex items-center gap-2 rounded-xl bg-green-50 px-4 py-3 text-sm text-green-700">
-                            <CheckCircle2 className="size-4" /> Pesanan terkirim! Membuka WhatsApp…
-                        </p>
-                    )}
-                    <label className="block space-y-1.5 text-sm font-medium">
-                        <span>Layanan</span>
-                        <select className={field} value={data.service_id} onChange={(e) => setData('service_id', e.target.value)}>
-                            <option value="">Belum tahu / lainnya</option>
-                            {services.map((s) => (
-                                <option key={s.id} value={s.id}>
-                                    {s.name}
-                                </option>
-                            ))}
-                        </select>
-                    </label>
-                    <div className="grid gap-4 sm:grid-cols-2">
-                        <label className="block space-y-1.5 text-sm font-medium">
-                            <span>Nama</span>
-                            <input
-                                className={field}
-                                value={data.name}
-                                onChange={(e) => setData('name', e.target.value)}
-                                required
-                                maxLength={100}
-                                autoComplete="name"
-                            />
-                            {errors.name && <span className="text-xs text-red-600">{errors.name}</span>}
-                        </label>
-                        <label className="block space-y-1.5 text-sm font-medium">
-                            <span>No. HP / WhatsApp</span>
-                            <input
-                                className={field}
-                                type="tel"
-                                value={data.phone}
-                                onChange={(e) => setData('phone', e.target.value)}
-                                required
-                                maxLength={20}
-                                autoComplete="tel"
-                            />
-                            {errors.phone && <span className="text-xs text-red-600">{errors.phone}</span>}
-                        </label>
-                    </div>
-                    <label className="block space-y-1.5 text-sm font-medium">
-                        <span>Merek / tipe alat</span>
-                        <input
-                            className={field}
-                            value={data.device}
-                            onChange={(e) => setData('device', e.target.value)}
-                            required
-                            maxLength={100}
-                            placeholder="mis. TV Samsung 43 inch"
-                        />
-                        {errors.device && <span className="text-xs text-red-600">{errors.device}</span>}
-                    </label>
-                    <label className="block space-y-1.5 text-sm font-medium">
-                        <span>Keluhan</span>
-                        <textarea
-                            className={`${field} min-h-28`}
-                            value={data.complaint}
-                            onChange={(e) => setData('complaint', e.target.value)}
-                            required
-                            maxLength={1000}
-                            placeholder="mis. layar bergaris, ada suara tapi tidak ada gambar"
-                        />
-                        {errors.complaint && <span className="text-xs text-red-600">{errors.complaint}</span>}
-                    </label>
-                    <button
-                        disabled={processing}
-                        className="from-brand to-brand-2 shadow-brand/30 flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r px-6 py-4 font-semibold text-white shadow-lg transition hover:brightness-110 active:scale-[0.99] disabled:opacity-60"
-                    >
-                        {processing ? <LoaderCircle className="size-5 animate-spin" /> : <MessageCircle className="size-5" />}
-                        Kirim & lanjut ke WhatsApp
-                    </button>
-                </form>
-            </section>
-
-            {settings.latitude !== null && settings.longitude !== null && (
-                <LocationSection settings={settings} lat={settings.latitude} lng={settings.longitude} />
-            )}
+                {settings.latitude !== null && settings.longitude !== null && (
+                    <LocationSection settings={settings} lat={settings.latitude} lng={settings.longitude} />
+                )}
+            </>
         </div>
     );
 }

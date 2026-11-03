@@ -1,5 +1,6 @@
-import { ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react';
+import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState, type ReactNode, type TouchEvent } from 'react';
+import { Tape, Words } from './poster-type';
 
 export interface CarouselItem {
     tag?: string | null;
@@ -7,7 +8,7 @@ export interface CarouselItem {
     titleLine2?: string | null;
     desc?: string | null;
     img?: string | null;
-    /** Shown on a brand gradient when there is no photo. */
+    /** Shown on a flat brand colour when there is no photo. */
     icon?: ReactNode;
     ctaText?: string;
     ctaUrl?: string;
@@ -25,14 +26,15 @@ export interface CoverFlowCarouselProps {
 }
 
 // Position of each card relative to the centre one: [translateX px, scale, rotateY deg, opacity, zIndex, filter]
+// Only the job in front is in colour; the ones waiting beside it stay black and white.
 const slots: Record<string, [number, number, number, number, number, string]> = {
-    '0': [0, 1, 0, 1, 30, 'brightness(1)'],
-    '1': [285, 0.84, -24, 0.65, 20, 'brightness(0.75)'],
-    '2': [510, 0.68, -38, 0.38, 10, 'brightness(0.55) blur(1px)'],
-    '-1': [-285, 0.84, 24, 0.65, 20, 'brightness(0.75)'],
-    '-2': [-510, 0.68, 38, 0.38, 10, 'brightness(0.55) blur(1px)'],
+    '0': [0, 1, 0, 1, 30, 'grayscale(0)'],
+    '1': [300, 0.84, -24, 1, 20, 'grayscale(1)'],
+    '2': [540, 0.68, -38, 1, 10, 'grayscale(1)'],
+    '-1': [-300, 0.84, 24, 1, 20, 'grayscale(1)'],
+    '-2': [-540, 0.68, 38, 1, 10, 'grayscale(1)'],
 };
-const hidden: [number, number, number, number, number, string] = [0, 0.4, 0, 0, 0, 'brightness(0.4) blur(2px)'];
+const hidden: [number, number, number, number, number, string] = [0, 0.4, 0, 0, 0, 'grayscale(1)'];
 
 export function CoverFlowCarousel({
     items,
@@ -87,39 +89,26 @@ export function CoverFlowCarousel({
     };
 
     if (total === 0) return null;
-    const current = items[currentIndex];
 
     return (
         <section
             id={id}
-            className={`relative flex min-h-[760px] w-full items-center justify-center overflow-hidden bg-neutral-950 py-16 text-white select-none ${className}`}
+            className={`bg-paper text-ink relative w-full overflow-hidden px-4 py-20 select-none sm:px-8 md:py-28 ${className}`}
             onMouseEnter={() => setIsHovered(true)}
             onMouseLeave={() => setIsHovered(false)}
             onTouchStart={(e) => (touchStartX.current = e.touches[0].clientX)}
             onTouchEnd={handleTouchEnd}
         >
-            {/* Background ambience: blurred current photo, or a brand glow */}
-            <div className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
-                {current.img ? (
-                    <img src={current.img} alt="" className="size-full scale-115 object-cover blur-[32px] brightness-[0.22] transition duration-1000" />
-                ) : (
-                    <div className="bg-brand/30 absolute top-1/2 left-1/2 size-[40rem] -translate-1/2 rounded-full blur-3xl" />
+            <div className="relative mx-auto w-full max-w-[1400px]">
+                {sectionLabel && <Tape tone="brand">{sectionLabel}</Tape>}
+                {title && (
+                    <h2 data-drift className="poster mt-3 text-[clamp(3rem,7vw,8.5rem)]">
+                        <Words text={title} />
+                    </h2>
                 )}
-                <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(10,10,10,0.3)_0%,rgba(10,10,10,0.92)_100%)]" />
-            </div>
-
-            <div className="relative z-10 mx-auto flex w-full max-w-6xl flex-col items-center px-4">
-                {sectionLabel && (
-                    <div data-reveal className="mb-3 flex items-center gap-3">
-                        <span className="to-brand h-px w-9 bg-gradient-to-r from-transparent" />
-                        <h3 className="text-brand text-xs font-bold tracking-[0.3em] uppercase brightness-150">{sectionLabel}</h3>
-                        <span className="from-brand h-px w-9 bg-gradient-to-r to-transparent" />
-                    </div>
-                )}
-                {title && <h2 data-reveal className="mb-8 text-center text-3xl font-extrabold tracking-tight sm:text-5xl">{title}</h2>}
 
                 {/* 3D coverflow stage */}
-                <div data-reveal="zoom" className="relative mb-8 flex h-[520px] w-full items-center justify-center [perspective:1400px]">
+                <div data-reveal="zoom" className="relative mt-10 flex h-[560px] w-full items-center justify-center [perspective:1400px] md:mt-14">
                     {items.map((item, idx) => {
                         let offset = (idx - currentIndex + total) % total;
                         if (offset > total / 2) offset -= total;
@@ -127,91 +116,94 @@ export function CoverFlowCarousel({
                         const isCenter = offset === 0;
 
                         return (
-                            <div
+                            <article
                                 key={idx}
                                 onClick={() => !isCenter && setCurrentIndex(idx)}
-                                className={`absolute h-[500px] w-[min(330px,80vw)] overflow-hidden rounded-[18px] border border-white/12 bg-neutral-900 transition-all duration-[800ms] ease-[cubic-bezier(0.25,1,0.5,1)] ${isCenter ? '[box-shadow:0_25px_60px_rgba(0,0,0,0.9),0_0_35px_color-mix(in_srgb,var(--brand)_35%,transparent)]' : 'cursor-pointer shadow-[0_15px_35px_rgba(0,0,0,0.5)]'}`}
+                                className={`border-ink absolute flex h-[550px] w-[min(350px,80vw)] flex-col border bg-white transition-all duration-[800ms] ease-[cubic-bezier(0.25,1,0.5,1)] ${isCenter ? 'shadow-[0_40px_60px_-30px_rgb(0_0_0/0.5)]' : 'cursor-pointer'}`}
                                 style={{ transform: `translateX(${x * spread}px) scale(${scale}) rotateY(${rotate}deg)`, opacity, zIndex, filter }}
                             >
-                                {item.img ? (
-                                    <img src={item.img} alt={item.titleLine1} className="absolute inset-0 size-full object-cover" />
-                                ) : (
-                                    <div className="from-brand-2 to-brand absolute inset-0 grid place-items-center bg-gradient-to-br text-white/90 [&_svg]:size-32 [&_svg]:stroke-[1.25]">
-                                        {item.icon}
-                                    </div>
-                                )}
-
-                                <div className="pointer-events-none absolute inset-0 z-10 bg-[linear-gradient(180deg,rgba(0,0,0,0.4)_0%,rgba(0,0,0,0.1)_25%,rgba(0,0,0,0.68)_60%,rgba(0,0,0,0.96)_100%)]" />
-
-                                <div
-                                    className={`relative z-20 flex size-full flex-col justify-between px-[18px] pt-5 pb-[22px] text-center transition duration-500 ${isCenter ? 'translate-y-0 opacity-100' : 'pointer-events-none translate-y-4 opacity-0'}`}
-                                >
-                                    <div className="w-full pr-1 text-right text-[0.78rem] font-semibold tracking-wide text-white/90 [text-shadow:0_2px_6px_rgba(0,0,0,0.8)]">
-                                        {item.tag}
-                                    </div>
-
-                                    <div className="mt-auto flex flex-col items-center gap-[3px] pb-1">
-                                        <h2 className="m-0 text-[1.65rem] leading-[1.1] font-black tracking-wide uppercase [text-shadow:0_3px_12px_rgba(0,0,0,0.95)]">
-                                            {item.titleLine1}
-                                        </h2>
-                                        {item.titleLine2 && (
-                                            <span className="text-lg leading-tight font-bold tracking-wider text-white/90 uppercase [text-shadow:0_3px_10px_rgba(0,0,0,0.9)]">
-                                                {item.titleLine2}
-                                            </span>
-                                        )}
-                                        <div className="bg-brand mx-auto mt-[5px] mb-1 h-0.5 w-[34px] rounded-sm [box-shadow:0_0_8px_var(--brand)]" />
-                                        {item.desc && (
-                                            <p className="mx-0 mt-0 mb-2.5 max-w-[280px] text-[0.82rem] leading-snug text-white/90 italic [text-shadow:0_2px_8px_rgba(0,0,0,0.9)]">
-                                                {item.desc}
-                                            </p>
-                                        )}
-                                        {item.ctaText && (
-                                            <a
-                                                href={item.ctaUrl || '#'}
-                                                onClick={(e) => {
-                                                    if (onCtaClick) {
-                                                        e.preventDefault();
-                                                        onCtaClick(item);
-                                                    }
-                                                }}
-                                                className="bg-brand shadow-brand/40 inline-flex items-center gap-1.5 rounded-full px-[18px] py-[7px] text-[0.72rem] font-extrabold tracking-[0.14em] text-white uppercase shadow-lg transition hover:scale-105 hover:brightness-110"
-                                            >
-                                                {item.ctaText} <ArrowRight className="size-3.5" />
-                                            </a>
-                                        )}
-                                    </div>
+                                <div className="bg-brand-2 relative min-h-0 flex-1 overflow-hidden">
+                                    {item.img ? (
+                                        <img src={item.img} alt={item.titleLine1} loading="lazy" className="size-full object-cover" />
+                                    ) : (
+                                        <div className="grid size-full place-items-center text-white/90 [&_svg]:size-28 [&_svg]:stroke-[1.25]">{item.icon}</div>
+                                    )}
+                                    {item.tag && (
+                                        <span className="bg-ink text-paper absolute top-3 left-3 -rotate-2 px-2 py-0.5 font-mono text-[11px] tracking-wider uppercase">
+                                            {item.tag}
+                                        </span>
+                                    )}
                                 </div>
-                            </div>
+
+                                <div className="p-4 text-left">
+                                    <h3 className="poster text-[2.1rem]">{item.titleLine1}</h3>
+                                    {item.titleLine2 && (
+                                        <p className="text-brand mt-1.5 font-mono text-xs font-medium tracking-wider uppercase">{item.titleLine2}</p>
+                                    )}
+                                    {item.desc && <p className="text-ink/75 mt-2 min-h-[3.75rem] text-sm leading-snug">{item.desc}</p>}
+                                    {item.ctaText && (
+                                        <a
+                                            href={item.ctaUrl || '#'}
+                                            tabIndex={isCenter ? 0 : -1}
+                                            onClick={(e) => {
+                                                if (onCtaClick) {
+                                                    e.preventDefault();
+                                                    onCtaClick(item);
+                                                }
+                                            }}
+                                            className={`group border-ink hover:text-brand mt-3 flex items-center justify-between border-t pt-3 text-sm font-semibold transition-[color,opacity] duration-500 ${isCenter ? '' : 'pointer-events-none opacity-0'}`}
+                                        >
+                                            {item.ctaText}
+                                            <ArrowRight className="size-4 transition-transform duration-300 group-hover:translate-x-1" />
+                                        </a>
+                                    )}
+                                </div>
+                            </article>
                         );
                     })}
                 </div>
 
                 {total > 1 && (
-                    <>
-                        {(['prev', 'next'] as const).map((dir) => (
-                            <button
-                                key={dir}
-                                type="button"
-                                onClick={dir === 'prev' ? prevSlide : nextSlide}
-                                aria-label={dir === 'prev' ? 'Sebelumnya' : 'Berikutnya'}
-                                className={`hover:bg-brand absolute top-1/2 z-40 grid size-[46px] -translate-y-1/2 place-items-center rounded-full border border-white/20 bg-black/55 shadow-[0_8px_24px_rgba(0,0,0,0.4)] backdrop-blur-md transition ${dir === 'prev' ? 'left-2 sm:left-6' : 'right-2 sm:right-6'}`}
-                            >
-                                {dir === 'prev' ? <ChevronLeft className="size-5" /> : <ChevronRight className="size-5" />}
-                            </button>
-                        ))}
-
-                        <div className="z-30 flex items-center justify-center gap-2">
-                            {items.map((_, idx) => (
+                    <div data-reveal className="mt-8 flex items-center gap-4 md:mt-10">
+                        <span className="font-mono text-sm tabular-nums">
+                            {String(currentIndex + 1).padStart(2, '0')} / {String(total).padStart(2, '0')}
+                        </span>
+                        {/* One segment per job; the current one fills up until the next card comes round. */}
+                        <div className="flex flex-1 gap-1.5">
+                            {items.map((item, idx) => (
                                 <button
                                     key={idx}
                                     type="button"
                                     onClick={() => setCurrentIndex(idx)}
-                                    aria-label={`Ke slide ${idx + 1}`}
-                                    className={`h-2 rounded-full transition-all duration-300 ${idx === currentIndex ? 'bg-brand w-7 [box-shadow:0_0_10px_var(--brand)]' : 'w-2 bg-white/25'}`}
-                                />
+                                    aria-label={`Ke ${item.titleLine1}`}
+                                    className="group flex-1 py-2"
+                                >
+                                    <span className={`relative block h-1 overflow-hidden transition-colors ${idx < currentIndex ? 'bg-ink' : 'bg-ink/20 group-hover:bg-ink/40'}`}>
+                                        {idx === currentIndex && (
+                                            <span
+                                                key={isHovered ? 'held' : 'running'}
+                                                className={`bg-brand absolute inset-0 origin-left ${autoplay && !isHovered ? 'animate-fill' : ''}`}
+                                                style={{ animationDuration: `${autoplayDelay}ms` }}
+                                            />
+                                        )}
+                                    </span>
+                                </button>
                             ))}
                         </div>
-                    </>
+                        <div className="flex">
+                            {(['prev', 'next'] as const).map((dir) => (
+                                <button
+                                    key={dir}
+                                    type="button"
+                                    onClick={dir === 'prev' ? prevSlide : nextSlide}
+                                    aria-label={dir === 'prev' ? 'Sebelumnya' : 'Berikutnya'}
+                                    className="border-ink hover:bg-ink hover:text-paper -ml-px grid size-11 place-items-center border transition-colors active:scale-95"
+                                >
+                                    {dir === 'prev' ? <ArrowLeft className="size-4" /> : <ArrowRight className="size-4" />}
+                                </button>
+                            ))}
+                        </div>
+                    </div>
                 )}
             </div>
         </section>

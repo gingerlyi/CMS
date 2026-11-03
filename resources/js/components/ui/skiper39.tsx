@@ -185,10 +185,10 @@ const CrowdCanvas = ({ src, rows = 15, cols = 7, className = 'absolute bottom-0 
             const height = Math.floor(canvas.clientHeight * dpr);
             if (crowd.length && width === canvas.width && height === canvas.height) return;
 
-            // Fit the crowd to the canvas: the back row stands up to 150 above the floor, plus ~30 for bob/hop.
-            // Narrow screens keep the people at a readable size and show fewer of them instead of shrinking everyone.
+            // Fit the crowd to the canvas height: the back row stands up to 150 above the floor, plus ~30 for bob/hop.
+            // Narrow screens simply show fewer of them (see onStage below) instead of shrinking everyone.
             const zone = (allPeeps[0]?.height ?? 0) + 180;
-            stage.scale = Math.max(0.35, Math.min(1, Math.max(canvas.clientWidth / 1300, 0.6), canvas.clientHeight / zone));
+            stage.scale = gsap.utils.clamp(0.35, 1.2, canvas.clientHeight / zone);
             stage.width = canvas.clientWidth / stage.scale;
             stage.height = canvas.clientHeight / stage.scale;
             canvas.width = width;
@@ -200,7 +200,9 @@ const CrowdCanvas = ({ src, rows = 15, cols = 7, className = 'absolute bottom-0 
             availablePeeps.length = 0;
             availablePeeps.push(...allPeeps);
 
-            while (availablePeeps.length) {
+            // Same density at any width: the unused peeps wait their turn as others walk off.
+            const onStage = Math.max(14, Math.round(allPeeps.length * Math.min(1, stage.width / 1300)));
+            while (crowd.length < onStage) {
                 const peep = addPeepToCrowd();
                 peep.walk.progress(Math.random());
                 if (reduceMotion) peep.walk.pause();

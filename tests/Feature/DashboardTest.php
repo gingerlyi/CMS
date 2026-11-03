@@ -52,4 +52,45 @@ class DashboardTest extends TestCase
             ->has('newOrders', 0)
             ->etc());
     }
+
+    public function test_orders_page_counts_every_status_even_when_filtered()
+    {
+        $this->actingAs(User::factory()->create());
+        foreach (['baru', 'baru', 'selesai'] as $status) {
+            $order = Order::create(['name' => 'Budi', 'phone' => '0812', 'device' => 'TV', 'complaint' => 'Mati']);
+            $order->forceFill(['status' => $status])->save();
+        }
+
+        $this->get('/admin/orders?status=selesai')->assertInertia(fn (Assert $page) => $page
+            ->has('orders.data', 1)
+            ->where('counts.baru', 2)
+            ->where('counts.selesai', 1)
+            ->where('newOrderCount', 2)
+            ->etc());
+    }
+
+    public function test_new_order_badge_also_works_on_the_dashboard_itself()
+    {
+        $this->actingAs(User::factory()->create());
+        Order::create(['name' => 'Budi', 'phone' => '0812', 'device' => 'TV', 'complaint' => 'Mati']);
+
+        // The dashboard has its own "newOrders" list, which must not replace the sidebar's number.
+        $this->get('/dashboard')->assertInertia(fn (Assert $page) => $page->where('newOrderCount', 1)->has('newOrders', 1)->etc());
+    }
+
+    public function test_removing_the_last_row_of_the_last_page_lands_on_the_page_before()
+    {
+        $this->actingAs(User::factory()->create());
+        foreach (range(1, 20) as $i) {
+            Order::create(['name' => "Budi {$i}", 'phone' => '0812', 'device' => 'TV', 'complaint' => 'Mati']);
+        }
+
+        $this->get('/admin/orders?status=baru&page=2')->assertRedirect('/admin/orders?page=1&status=baru');
+        $this->get('/admin/orders?page=1')->assertOk();
+    }
+
+    public function test_guests_are_not_charged_a_query_for_the_new_orders_badge()
+    {
+        $this->get('/')->assertInertia(fn (Assert $page) => $page->where('newOrderCount', 0)->etc());
+    }
 }

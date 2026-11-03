@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\Order;
 use App\Models\SiteSetting;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
@@ -40,7 +41,12 @@ class HandleInertiaRequests extends Middleware
             ...parent::share($request),
             'name' => config('app.name'),
             'settings' => fn () => SiteSetting::current(),
-            'flash' => ['wa_url' => fn () => $request->session()->get('wa_url')],
+            'newOrderCount' => fn () => $request->user() ? Order::where('status', 'baru')->count() : 0,
+            'flash' => [
+                'wa_url' => fn () => $request->session()->get('wa_url'),
+                'nota' => fn () => $request->session()->get('nota'),
+                'tracked' => fn () => $request->session()->get('tracked'),
+            ],
             'auth' => [
                 'user' => $request->user(),
             ],

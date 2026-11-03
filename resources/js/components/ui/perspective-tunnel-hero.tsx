@@ -2,6 +2,7 @@
 // instead of hijacking the mouse wheel, so the page can still be scrolled past it. Brand colours, photos from props.
 import { motion, useMotionValue, useReducedMotion, useScroll, useSpring, useTransform, type MotionValue } from 'framer-motion';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { Tape } from './poster-type';
 
 export type TunnelImage = { src: string; title: string };
 
@@ -93,20 +94,18 @@ function TunnelCard({
     return (
         <motion.div
             style={{ width, transform, opacity, zIndex: card.index + 1 }}
-            className="pointer-events-auto absolute top-1/2 left-1/2 aspect-[4/5] select-none will-change-transform"
+            className="absolute top-1/2 left-1/2 flex aspect-[4/5] flex-col bg-white p-1.5 select-none will-change-transform sm:p-2"
         >
-            <div className="group hover:ring-brand/70 hover:shadow-brand/25 relative size-full overflow-hidden rounded-2xl bg-neutral-200 shadow-2xl ring-1 shadow-neutral-950/20 ring-black/10 transition-all duration-500">
-                <img
-                    src={card.item.src}
-                    alt={card.item.title}
-                    draggable={false}
-                    loading="lazy"
-                    className="size-full object-cover transition-transform duration-700 ease-out group-hover:scale-110"
-                />
-                <div className="absolute inset-0 flex items-end bg-gradient-to-t from-black/80 via-black/10 to-transparent p-4 sm:p-5">
-                    <span className="font-mono text-xs tracking-widest text-white/95 uppercase drop-shadow-md sm:text-sm">{card.item.title}</span>
-                </div>
-            </div>
+            {/* A printed photo: black and white, with the job written along the bottom edge. */}
+            <img
+                src={card.item.src}
+                alt={card.item.title}
+                draggable={false}
+                loading="lazy"
+                decoding="async"
+                className="min-h-0 w-full flex-1 bg-neutral-400 object-cover grayscale"
+            />
+            <span className="text-ink truncate pt-1.5 font-mono text-[10px] tracking-wider uppercase sm:text-xs">{card.item.title}</span>
         </motion.div>
     );
 }
@@ -122,46 +121,40 @@ export function PerspectiveTunnel({ images, label, title, text, id }: { images: 
     const progress = useSpring(scrollYProgress, { stiffness: 80, damping: 30, restDelta: 0.0001 });
     const pointer = useCameraParallax(!reduce);
 
-    const titleScale = useTransform(progress, [0, 0.5, 1], stage.isMobile ? [0.92, 1, 1.05] : [0.7, 1, 1.35]);
-    const titleOpacity = useTransform(progress, [0, 0.12, 0.85, 1], [0.25, 1, 1, 0]);
-    const promptOpacity = useTransform(progress, [0, 0.12], [1, 0]);
+    const titleScale = useTransform(progress, [0, 0.5, 1], stage.isMobile ? [0.92, 1, 1.08] : [0.7, 1, 1.3]);
+    const titleOpacity = useTransform(progress, [0, 0.1, 0.86, 1], [0.15, 1, 1, 0]);
+    const promptOpacity = useTransform(progress, [0, 0.1], [1, 0]);
 
     return (
-        <section ref={ref} id={id} className="relative h-[300vh] bg-neutral-50 text-neutral-900">
-            <div
-                className="sticky top-0 flex h-[100svh] items-center justify-center overflow-hidden select-none"
-                // Desktop: cards pass behind and in front of the title in real 3D. Phones: flat stacking, so the title panel stays on top and readable.
-                style={stage.isMobile ? { perspective: '900px' } : { perspective: '1200px', transformStyle: 'preserve-3d' }}
-            >
-                <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(#cbd5e1_1px,transparent_1px)] [mask-image:radial-gradient(ellipse_70%_70%_at_50%_50%,#000_60%,transparent_100%)] [background-size:28px_28px] opacity-70" />
-                <div
-                    className="pointer-events-none absolute inset-0"
-                    style={{ background: 'radial-gradient(circle at center, color-mix(in srgb, var(--brand) 15%, transparent) 0%, transparent 70%)' }}
-                />
-                <div className="border-brand/15 pointer-events-none absolute size-[48vmin] rounded-full border" />
-                <div className="pointer-events-none absolute size-[76vmin] rounded-full border border-dashed border-neutral-300/60" />
-
-                <motion.div style={{ scale: titleScale, opacity: titleOpacity }} className="pointer-events-none z-30 mx-6 flex max-w-2xl flex-col items-center rounded-3xl bg-white/90 p-6 text-center shadow-2xl shadow-black/15 md:z-0 md:mx-0 md:bg-transparent md:px-6 md:py-0 md:shadow-none">
-                    {label && <p className="text-brand mb-4 font-mono text-xs tracking-[0.4em] uppercase">{label}</p>}
-                    <h2 className="from-brand-2 via-brand-2 to-brand bg-gradient-to-b bg-clip-text text-4xl leading-[0.95] font-extrabold tracking-tighter text-balance text-transparent max-sm:text-3xl sm:text-6xl md:text-7xl">
-                        {title}
-                    </h2>
-                    {text && <p className="mt-4 max-w-[40ch] text-sm text-neutral-600 sm:text-base">{text}</p>}
-                </motion.div>
-
-                <motion.div
-                    style={{ opacity: promptOpacity }}
-                    className="pointer-events-none absolute bottom-24 z-20 flex md:bottom-8 flex-col items-center gap-2 font-mono text-xs tracking-[0.3em] text-neutral-500 uppercase"
-                >
-                    <span>Gulir untuk menjelajah</span>
-                    <div className="from-brand h-6 w-px bg-gradient-to-b to-transparent" />
-                </motion.div>
-
-                <div className="pointer-events-none absolute inset-0" style={{ transformStyle: 'preserve-3d' }}>
+        <section ref={ref} id={id} className="bg-ink relative h-[300vh] text-white">
+            <div className="sticky top-0 h-[100svh] overflow-hidden select-none" style={{ perspective: stage.isMobile ? '900px' : '1200px' }}>
+                {/* One 3D scene, so the title sits at depth 0: photos start out behind it and fly through to the front.
+                    (This needs its own layer: overflow-hidden on the stage above would flatten the scene.) */}
+                <div className="pointer-events-none absolute inset-0 flex items-center justify-center" style={{ transformStyle: 'preserve-3d' }}>
+                    {/* A dark veil just behind the title: photos emerge from it, and the text stays readable. */}
+                    <div
+                        className="absolute inset-0 bg-[radial-gradient(closest-side,rgb(14_16_19/0.88)_45%,transparent)]"
+                        style={{ transform: 'translateZ(-1px)' }}
+                    />
+                    <motion.div style={{ scale: titleScale, opacity: titleOpacity }} className="flex flex-col items-center px-4 text-center">
+                        {label && <Tape tone="brand">{label}</Tape>}
+                        <h2 className="poster mt-4 max-w-[9ch] text-[length:min(19vw,26svh)] leading-[0.84] md:max-w-none md:text-[length:min(15vw,30svh)]">
+                            {title}
+                        </h2>
+                        {text && <p className="mt-4 max-w-[34ch] text-sm leading-snug text-white/80 sm:text-base">{text}</p>}
+                    </motion.div>
                     {cards.map((card) => (
                         <TunnelCard key={card.index} card={card} progress={progress} pointer={pointer} total={cards.length} stage={stage} />
                     ))}
                 </div>
+
+                <motion.span
+                    style={{ opacity: promptOpacity }}
+                    className="pointer-events-none absolute inset-x-0 bottom-24 text-center font-mono text-xs tracking-[0.2em] text-white/60 uppercase md:bottom-8"
+                    aria-hidden
+                >
+                    Gulir terus
+                </motion.span>
             </div>
         </section>
     );

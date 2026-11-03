@@ -1,0 +1,1 @@
+const e={baru:"Baru",diproses:"Diproses",selesai:"Selesai",batal:"Batal"},s={baru:"bg-brand text-white",diproses:"bg-amber-400 text-ink",selesai:"bg-emerald-600 text-white",batal:"bg-muted text-muted-foreground"};export{s as a,e as s};

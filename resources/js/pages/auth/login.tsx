@@ -1,5 +1,5 @@
 import { Head, useForm } from '@inertiajs/react';
-import { LoaderCircle } from 'lucide-react';
+import { ArrowRight, LoaderCircle } from 'lucide-react';
 import { FormEventHandler } from 'react';
 
 import InputError from '@/components/input-error';
@@ -14,7 +14,7 @@ type LoginForm = {
     email: string;
     password: string;
     remember: boolean;
-}
+};
 
 interface LoginProps {
     status?: string;
@@ -36,17 +36,15 @@ export default function Login({ status, canResetPassword }: LoginProps) {
     };
 
     return (
-        <AuthLayout title="Selamat datang kembali" description="Masuk ke panel admin untuk mengelola website.">
+        <AuthLayout title="Masuk" description="Pakai akun admin bengkel.">
             <Head title="Masuk" />
 
-            {status && <div className="rounded-md bg-green-50 px-3 py-2 text-xs font-medium text-green-700">{status}</div>}
+            {status && <div className="mb-5 bg-emerald-600 px-3 py-2 text-sm font-medium text-white">{status}</div>}
 
-            <form className="flex flex-col gap-5" onSubmit={submit}>
-                <div className="flex flex-col gap-3">
-                    <div className="flex flex-col gap-1.5">
-                        <Label htmlFor="email" className="text-xs">
-                            Email
-                        </Label>
+            <form className="flex flex-col gap-6" onSubmit={submit}>
+                <div className="flex flex-col gap-4">
+                    <div className="flex flex-col gap-2">
+                        <Label htmlFor="email">Email</Label>
                         <Input
                             id="email"
                             type="email"
@@ -61,18 +59,16 @@ export default function Login({ status, canResetPassword }: LoginProps) {
                         <InputError message={errors.email} />
                     </div>
 
-                    <div className="flex flex-col gap-1.5">
+                    <div className="flex flex-col gap-2">
                         <div className="flex items-center justify-between">
-                            <Label htmlFor="password" className="text-xs">
-                                Kata sandi
-                            </Label>
+                            <Label htmlFor="password">Kata sandi</Label>
                             {canResetPassword && (
                                 <TextLink
                                     href={route('password.request')}
-                                    className="text-muted-foreground hover:text-foreground text-[11px] no-underline"
+                                    className="text-muted-foreground hover:text-foreground text-xs"
                                     tabIndex={5}
                                 >
-                                    Lupa?
+                                    Lupa kata sandi?
                                 </TextLink>
                             )}
                         </div>
@@ -90,16 +86,22 @@ export default function Login({ status, canResetPassword }: LoginProps) {
                     </div>
 
                     <div className="flex items-center gap-2">
-                        <Checkbox id="remember" name="remember" tabIndex={3} checked={data.remember} onCheckedChange={(v) => setData('remember', v === true)} />
-                        <Label htmlFor="remember" className="text-xs font-normal">
+                        <Checkbox
+                            id="remember"
+                            name="remember"
+                            tabIndex={3}
+                            checked={data.remember}
+                            onCheckedChange={(v) => setData('remember', v === true)}
+                        />
+                        <Label htmlFor="remember" className="font-sans text-sm font-normal tracking-normal normal-case">
                             Ingat saya
                         </Label>
                     </div>
                 </div>
 
-                <Button type="submit" className="w-full" tabIndex={4} disabled={processing}>
-                    {processing && <LoaderCircle className="h-4 w-4 animate-spin" />}
+                <Button type="submit" size="lg" className="w-full justify-between px-5" tabIndex={4} disabled={processing}>
                     Masuk
+                    {processing ? <LoaderCircle className="size-4 animate-spin" /> : <ArrowRight className="size-4" />}
                 </Button>
             </form>
         </AuthLayout>

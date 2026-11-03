@@ -15,6 +15,11 @@ class Service extends Model
 
     public function getImageUrlAttribute(): ?string
     {
-        return $this->image_path ? Storage::disk('public')->url($this->image_path) : null;
+        if (! $this->image_path) {
+            return null;
+        }
+
+        // Paths starting with "/" are bundled files in public/, the rest are uploads.
+        return str_starts_with($this->image_path, '/') ? $this->image_path : Storage::disk('public')->url($this->image_path);
     }
 }

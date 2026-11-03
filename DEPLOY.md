@@ -154,12 +154,61 @@ Data (database dan foto yang di-upload) aman, karena disimpan di volume Docker `
 
 ## Backup
 
+`deploy/backup.sh` menyalin database dan foto ke `~/cms-backups` di server, dan menyimpan 14 hari terakhir.
+
+Aktifkan jadwal harian pukul 02.30 WIB. Cukup sekali, di server (19.30 karena server memakai UTC):
+
+```bash
+(crontab -l 2>/dev/null; echo '30 19 * * * bash /opt/cms/deploy/backup.sh >> "$HOME/cms-backups/backup.log" 2>&1') | crontab -
+```
+
+Setelah itu:
+
+```bash
+crontab -l                        # memastikan jadwalnya terpasang
+tail ~/cms-backups/backup.log     # setiap baris "ok" berarti backup malam itu berhasil
+bash /opt/cms/deploy/backup.sh    # backup sekarang juga, misalnya sebelum update besar
+```
+
+**Salinan ini ada di hardisk yang sama dengan website.** Ini melindungi dari data terhapus atau update yang gagal, tapi tidak dari hardisk server yang rusak. Salin juga ke laptop secara berkala, dari PowerShell:
+
+```powershell
+scp -r ginger1@100.92.242.93:cms-backups D:\Backup\cms-server
+```
+
+File backup berisi nama dan nomor HP pelanggan, jadi simpan di tempat yang aman.
+
+Memulihkan dari backup (ganti tanggalnya). Isi database saat ini akan tertimpa:
+
+```bash
+gunzip -c ~/cms-backups/db-2026-11-03.sql.gz | docker exec -i cms-db sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" exec mysql -uroot "$MYSQL_DATABASE"'
+docker exec -i cms-app tar -xf - -C /var/www/html/storage/app/public < ~/cms-backups/uploads-2026-11-03.tar
+```
+
+## Pesan Telegram untuk pesanan baru
+
+Setiap pesanan dari website dikirim juga ke Telegram, supaya tetap ketahuan walau pelanggan tidak menekan kirim di WhatsApp.
+
+1. Di Telegram, chat **@BotFather**, kirim `/newbot`, ikuti langkahnya, lalu salin **token** yang diberikan.
+2. Kirim pesan apa saja ke bot baru itu, lalu buka `https://api.telegram.org/bot<TOKEN>/getUpdates` di browser. Angka di `"chat":{"id":...}` adalah **chat ID**.
+3. Di server, isi kedua nilai itu lalu nyalakan ulang website (hanya beberapa detik, tanpa build):
+
 ```bash
 cd /opt/cms
-# database
-docker compose exec -T db sh -c 'mysqldump -uroot -p"$MYSQL_ROOT_PASSWORD" "$MYSQL_DATABASE"' > backup-db-$(date +%F).sql
-# foto/logo yang di-upload
-docker run --rm -v cms_uploads:/data -v "$PWD":/backup alpine tar czf /backup/backup-uploads-$(date +%F).tgz -C /data .
+nano .env      # isi TELEGRAM_BOT_TOKEN= dan TELEGRAM_CHAT_ID=
+docker compose up -d
+```
+
+4. Coba kirim satu pesanan dari website, lalu hapus di panel admin. Kalau pesannya tidak masuk, lihat alasannya dengan `docker logs cms-app 2>&1 | grep -i telegram`.
+
+Mau pesannya masuk ke grup? Tambahkan bot ke grup itu; chat ID grup berawalan tanda minus.
+
+## Lupa kata sandi admin
+
+Tautan "Lupa kata sandi?" baru muncul di halaman login setelah email aktif (isi `MAIL_*` di `.env`, contohnya ada di `.env.production.example`, lalu `docker compose up -d`). Selama belum aktif, ganti lewat server:
+
+```bash
+docker exec -it cms-app php artisan tinker --execute="App\Models\User::first()->update(['password' => 'GANTI-DENGAN-SANDI-BARU']);"
 ```
 
 ## Kalau ada masalah

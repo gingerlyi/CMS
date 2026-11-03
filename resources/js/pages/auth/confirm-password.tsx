@@ -23,10 +23,7 @@ export default function ConfirmPassword() {
     };
 
     return (
-        <AuthLayout
-            title="Konfirmasi kata sandi"
-            description="Ini area aman. Masukkan kata sandi Anda untuk melanjutkan."
-        >
+        <AuthLayout title="Konfirmasi kata sandi" description="Ini area aman. Masukkan kata sandi Anda untuk melanjutkan.">
             <Head title="Konfirmasi kata sandi" />
 
             <form onSubmit={submit}>
@@ -50,7 +47,7 @@ export default function ConfirmPassword() {
                     <div className="flex items-center">
                         <Button className="w-full" disabled={processing}>
                             {processing && <LoaderCircle className="h-4 w-4 animate-spin" />}
-                            Confirm password
+                            Konfirmasi
                         </Button>
                     </div>
                 </div>

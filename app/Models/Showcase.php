@@ -11,15 +11,25 @@ class Showcase extends Model
 
     protected $casts = ['is_active' => 'boolean'];
 
-    protected $appends = ['image_url'];
+    protected $appends = ['image_url', 'before_image_url'];
 
     public function getImageUrlAttribute(): ?string
     {
-        if (! $this->image_path) {
+        return $this->urlOf($this->image_path);
+    }
+
+    public function getBeforeImageUrlAttribute(): ?string
+    {
+        return $this->urlOf($this->before_image_path);
+    }
+
+    private function urlOf(?string $path): ?string
+    {
+        if (! $path) {
             return null;
         }
 
         // Paths starting with "/" are bundled files in public/ (the dummy photos), the rest are uploads.
-        return str_starts_with($this->image_path, '/') ? $this->image_path : Storage::disk('public')->url($this->image_path);
+        return str_starts_with($path, '/') ? $path : Storage::disk('public')->url($path);
     }
 }

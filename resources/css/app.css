@@ -6,10 +6,48 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* Self-hosted so the first paint does not wait on another server. Browsers only download the weights a page uses. */
+@font-face {
+    font-family: 'Big Shoulders Display';
+    font-weight: 900;
+    font-display: swap;
+    src: url('/fonts/big-shoulders-display-900.woff2') format('woff2');
+}
+@font-face {
+    font-family: 'IBM Plex Sans';
+    font-weight: 400;
+    font-display: swap;
+    src: url('/fonts/ibm-plex-sans-400.woff2') format('woff2');
+}
+@font-face {
+    font-family: 'IBM Plex Sans';
+    font-weight: 500;
+    font-display: swap;
+    src: url('/fonts/ibm-plex-sans-500.woff2') format('woff2');
+}
+@font-face {
+    font-family: 'IBM Plex Sans';
+    font-weight: 600;
+    font-display: swap;
+    src: url('/fonts/ibm-plex-sans-600.woff2') format('woff2');
+}
+@font-face {
+    font-family: 'IBM Plex Sans';
+    font-weight: 700;
+    font-display: swap;
+    src: url('/fonts/ibm-plex-sans-700.woff2') format('woff2');
+}
+@font-face {
+    font-family: 'IBM Plex Mono';
+    font-weight: 500;
+    font-display: swap;
+    src: url('/fonts/ibm-plex-mono-500.woff2') format('woff2');
+}
+
 @theme {
-    --font-sans:
-        'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
-    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --font-sans: 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+    --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --font-display: 'Big Shoulders Display', 'Arial Narrow', Impact, sans-serif;
 
     --radius-lg: var(--radius);
     --radius-md: calc(var(--radius) - 2px);
@@ -61,20 +99,28 @@
     /* Brand colors come from the admin settings (set as inline vars on the page root). */
     --color-brand: var(--brand);
     --color-brand-2: var(--brand-2);
+    --color-signal: var(--signal);
+    /* Landing page neutrals: work-sheet grey and near-black, so the logo's red and navy do the talking. */
+    --color-paper: #efefea;
+    --color-ink: #0e1013;
 
-    --animate-marquee: marquee 30s linear infinite;
-    --animate-float: float 6s ease-in-out infinite;
+    --animate-fill: fill linear both;
 
-    @keyframes marquee {
-        to {
-            transform: translateX(-50%);
+    @keyframes fill {
+        from {
+            transform: scaleX(0);
         }
     }
-    @keyframes float {
-        50% {
-            transform: translateY(-20px) scale(1.05);
-        }
-    }
+}
+
+/* Poster headline type on the landing page. */
+@utility poster {
+    font-family: var(--font-display);
+    font-weight: 900;
+    line-height: 0.88;
+    letter-spacing: 0.012em;
+    text-transform: uppercase;
+    text-wrap: balance;
 }
 
 /*
@@ -98,74 +144,71 @@
 :root {
     --brand: #9b111e;
     --brand-2: #24303e;
-    --background: hsl(0, 0%, 100%);
-    --foreground: hsl(0, 0%, 3.9%);
-    --card: hsl(0, 0%, 100%);
-    --card-foreground: hsl(0, 0%, 3.9%);
-    --popover: hsl(0, 0%, 100%);
-    --popover-foreground: hsl(0, 0%, 3.9%);
+    /* The brand colour for text and thin lines; lightened in dark mode, where the deep red would sink into the background. */
+    --signal: var(--brand);
+    --background: #efefea;
+    --foreground: #0e1013;
+    --card: #f9f9f6;
+    --card-foreground: #0e1013;
+    --popover: #f9f9f6;
+    --popover-foreground: #0e1013;
     --primary: var(--brand);
-    --primary-foreground: hsl(0, 0%, 100%);
-    --secondary: hsl(0, 0%, 96.1%);
-    --secondary-foreground: hsl(0, 0%, 9%);
-    --muted: hsl(0, 0%, 96.1%);
-    --muted-foreground: hsl(0, 0%, 45.1%);
-    --accent: hsl(0, 0%, 96.1%);
-    --accent-foreground: hsl(0, 0%, 9%);
-    --destructive: hsl(0, 84.2%, 60.2%);
-    --destructive-foreground: hsl(0, 0%, 98%);
-    --border: hsl(0, 0%, 92.8%);
-    --input: hsl(0, 0%, 89.8%);
+    --primary-foreground: #ffffff;
+    --secondary: #e1e1db;
+    --secondary-foreground: #0e1013;
+    --muted: #e1e1db;
+    --muted-foreground: #585b5f;
+    --accent: #e1e1db;
+    --accent-foreground: #0e1013;
+    --destructive: #b91c1c;
+    --destructive-foreground: #ffffff;
+    --border: rgb(14 16 19 / 0.18);
+    --input: rgb(14 16 19 / 0.4);
     --ring: var(--brand);
     --chart-1: hsl(12, 76%, 61%);
     --chart-2: hsl(173, 58%, 39%);
     --chart-3: hsl(197, 37%, 24%);
     --chart-4: hsl(43, 74%, 66%);
     --chart-5: hsl(27, 87%, 67%);
-    --radius: 0.5rem;
-    --sidebar-background: hsl(0, 0%, 98%);
-    --sidebar-foreground: hsl(240, 5.3%, 30%);
+    --radius: 2px;
+    /* The sidebar stays near-black in both modes, like the landing page's navigation bar on phones. */
+    --sidebar-background: #0e1013;
+    --sidebar-foreground: #c8c9c5;
     --sidebar-primary: var(--brand);
-    --sidebar-primary-foreground: hsl(0, 0%, 98%);
-    --sidebar-accent: color-mix(in srgb, var(--brand) 9%, white);
-    --sidebar-accent-foreground: var(--brand);
-    --sidebar-border: hsl(0, 0%, 91%);
-    --sidebar-ring: var(--brand);
+    --sidebar-primary-foreground: #ffffff;
+    --sidebar-accent: rgb(255 255 255 / 0.1);
+    --sidebar-accent-foreground: #ffffff;
+    --sidebar-border: rgb(255 255 255 / 0.14);
+    --sidebar-ring: #ffffff;
 }
 
 .dark {
-    --background: hsl(0, 0%, 3.9%);
-    --foreground: hsl(0, 0%, 98%);
-    --card: hsl(0, 0%, 3.9%);
-    --card-foreground: hsl(0, 0%, 98%);
-    --popover: hsl(0, 0%, 3.9%);
-    --popover-foreground: hsl(0, 0%, 98%);
+    --signal: color-mix(in srgb, var(--brand) 62%, white);
+    --background: #0e1013;
+    --foreground: #efefea;
+    --card: #15181c;
+    --card-foreground: #efefea;
+    --popover: #15181c;
+    --popover-foreground: #efefea;
     --primary: var(--brand);
-    --primary-foreground: hsl(0, 0%, 100%);
-    --secondary: hsl(0, 0%, 14.9%);
-    --secondary-foreground: hsl(0, 0%, 98%);
-    --muted: hsl(0, 0%, 6.9%);
-    --muted-foreground: hsl(0, 0%, 63.9%);
-    --accent: hsl(0, 0%, 14.9%);
-    --accent-foreground: hsl(0, 0%, 98%);
-    --destructive: hsl(0, 84%, 60%);
-    --destructive-foreground: hsl(0, 0%, 98%);
-    --border: hsl(0, 0%, 14.9%);
-    --input: hsl(0, 0%, 14.9%);
-    --ring: var(--brand);
+    --primary-foreground: #ffffff;
+    --secondary: #24272c;
+    --secondary-foreground: #efefea;
+    --muted: #24272c;
+    --muted-foreground: #a0a29f;
+    --accent: #24272c;
+    --accent-foreground: #efefea;
+    --destructive: #ef4444;
+    --destructive-foreground: #ffffff;
+    --border: rgb(239 239 234 / 0.16);
+    --input: rgb(239 239 234 / 0.35);
+    --ring: var(--signal);
     --chart-1: hsl(220, 70%, 50%);
     --chart-2: hsl(160, 60%, 45%);
     --chart-3: hsl(30, 80%, 55%);
     --chart-4: hsl(280, 65%, 60%);
     --chart-5: hsl(340, 75%, 55%);
-    --sidebar-background: hsl(0, 0%, 7%);
-    --sidebar-foreground: hsl(0, 0%, 80%);
-    --sidebar-primary: var(--brand);
-    --sidebar-primary-foreground: hsl(0, 0%, 100%);
-    --sidebar-accent: color-mix(in srgb, var(--brand) 30%, black);
-    --sidebar-accent-foreground: hsl(0, 0%, 100%);
-    --sidebar-border: hsl(0, 0%, 15.9%);
-    --sidebar-ring: var(--brand);
+    --sidebar-background: #08090b;
 }
 
 @layer base {
@@ -185,9 +228,5 @@ html {
 @media (prefers-reduced-motion: reduce) {
     html {
         scroll-behavior: auto;
-    }
-    .animate-marquee,
-    .animate-float {
-        animation: none;
     }
 }

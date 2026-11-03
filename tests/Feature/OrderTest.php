@@ -6,11 +6,31 @@ use App\Models\Service;
 use App\Models\SiteSetting;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Route;
 use Tests\TestCase;
 
 class OrderTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_too_many_orders_stay_on_the_page_with_a_message()
+    {
+        $order = ['name' => 'Budi', 'phone' => '0812', 'device' => 'TV', 'complaint' => 'Mati'];
+        foreach (range(1, 5) as $i) {
+            $this->from('/')->post('/orders', $order)->assertSessionHasNoErrors();
+        }
+
+        $this->from('/')->post('/orders', $order)->assertRedirect('/')->assertSessionHasErrors('form');
+        $this->assertDatabaseCount('orders', 5);
+    }
+
+    public function test_expired_page_stays_on_the_page_with_a_message()
+    {
+        // The real token check is switched off while testing, so raise what it raises.
+        Route::post('/_expired', fn () => abort(419))->middleware('web');
+
+        $this->from('/')->post('/_expired')->assertStatus(303)->assertRedirect('/')->assertSessionHasErrors('form');
+    }
 
     public function test_visitor_order_is_saved_and_redirects_with_whatsapp_link()
     {

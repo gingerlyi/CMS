@@ -56,6 +56,16 @@ export interface Showcase {
     subtitle: string | null;
     description: string | null;
     image_url: string | null;
+    before_image_url: string | null;
+    is_active: boolean;
+    sort_order: number;
+}
+
+export interface Testimonial {
+    id: number;
+    name: string;
+    device: string | null;
+    quote: string;
     is_active: boolean;
     sort_order: number;
 }
@@ -69,14 +79,29 @@ export interface Order {
     device: string;
     complaint: string;
     status: OrderStatus;
+    final_cost: number | null;
+    notes: string | null;
+    wa_number: string;
     created_at: string;
     service: { id: number; name: string } | null;
+}
+
+/** What a customer sees on the status page. */
+export interface Tracked {
+    id: number;
+    status: OrderStatus;
+    service: string | null;
+    device: string;
+    received_at: string;
+    completed_at: string | null;
+    final_cost: number | null;
 }
 
 export interface SharedData {
     name: string;
     settings: SiteSettings;
-    flash: { wa_url: string | null };
+    newOrderCount: number;
+    flash: { wa_url: string | null; nota: number | null; tracked: Tracked | null };
     auth: Auth;
     [key: string]: unknown;
 }

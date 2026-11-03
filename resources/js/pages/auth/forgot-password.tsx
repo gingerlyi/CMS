@@ -48,14 +48,14 @@ export default function ForgotPassword({ status }: { status?: string }) {
                     <div className="my-6 flex items-center justify-start">
                         <Button className="w-full" disabled={processing}>
                             {processing && <LoaderCircle className="h-4 w-4 animate-spin" />}
-                            Email password reset link
+                            Kirim tautan atur ulang
                         </Button>
                     </div>
                 </form>
 
                 <div className="text-muted-foreground space-x-1 text-center text-sm">
                     <span>Atau, kembali ke</span>
-                    <TextLink href={route('login')}>log in</TextLink>
+                    <TextLink href={route('login')}>halaman masuk</TextLink>
                 </div>
             </div>
         </AuthLayout>
