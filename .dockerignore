@@ -5,6 +5,8 @@
 node_modules
 vendor
 public/hot
+# Built inside the image (Dockerfile, stage 2), so a stale copy from a laptop can never slip in.
+public/build
 public/storage
 storage/app/public/*
 storage/logs/*

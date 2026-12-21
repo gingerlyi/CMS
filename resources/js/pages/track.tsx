@@ -1,5 +1,5 @@
 import { field, fieldLabel, Tape, tornEdge, wipe, Wordmark } from '@/components/ui/poster-type';
-import { rupiah } from '@/lib/utils';
+import { rupiah, scrollMotion } from '@/lib/utils';
 import { type OrderStatus, type SharedData, type Tracked } from '@/types';
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import { ArrowRight, ArrowUpRight, LoaderCircle, MessageCircle } from 'lucide-react';
@@ -76,7 +76,7 @@ export default function Track({ nota }: { nota: number | null }) {
 
     // On phones the answer lands below the fold.
     useEffect(() => {
-        if (tracked) result.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        if (tracked) result.current?.scrollIntoView({ behavior: scrollMotion(), block: 'nearest' });
     }, [tracked]);
 
     const submit: FormEventHandler = (e) => {
@@ -89,12 +89,12 @@ export default function Track({ nota }: { nota: number | null }) {
             <Head title={`Cek Status Nota | ${settings.site_name}`} />
 
             <header className="px-2 pt-2 sm:px-4 sm:pt-3">
-                <nav className="border-ink bg-paper text-ink flex items-stretch justify-between border">
-                    <Link href="/" className="min-w-0 px-2 py-1.5 sm:px-3">
+                <nav className="border-ink bg-paper text-ink mx-auto flex max-w-[1400px] items-stretch justify-between overflow-hidden rounded-full border">
+                    <Link href="/" className="min-w-0 py-1.5 pr-2 pl-2.5">
                         <Wordmark settings={settings} />
                     </Link>
                     <Link
-                        href="/#pesan"
+                        href="/pesan"
                         className={`${wipe} border-ink bg-brand before:bg-ink flex shrink-0 items-center gap-2 border-l px-4 text-sm font-semibold text-white sm:px-6`}
                     >
                         Pesan <ArrowUpRight className="hidden size-4 sm:block" />

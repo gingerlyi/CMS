@@ -266,6 +266,26 @@ class ShopToolsTest extends TestCase
         }
     }
 
+    public function test_every_section_has_its_own_address_on_the_landing_page()
+    {
+        foreach (['tentang', 'hasil', 'layanan', 'cara-kerja', 'pesan', 'lokasi'] as $section) {
+            $this->get("/{$section}")
+                ->assertOk()
+                ->assertInertia(fn (Assert $page) => $page->component('welcome')->etc())
+                // One page to search engines, however it was reached.
+                ->assertSee('<link rel="canonical" href="'.url('/').'">', false)
+                ->assertDontSee('name="robots"', false);
+        }
+
+        $this->get('/bukan-bagian')->assertNotFound();
+    }
+
+    public function test_order_from_a_section_address_returns_to_it()
+    {
+        $this->from('/pesan')->post('/orders', ['name' => 'Budi', 'phone' => '0812', 'device' => 'TV', 'complaint' => 'Mati'])
+            ->assertRedirect('/pesan');
+    }
+
     public function test_only_the_home_page_is_offered_to_search_engines()
     {
         foreach (['/login', '/cek'] as $url) {

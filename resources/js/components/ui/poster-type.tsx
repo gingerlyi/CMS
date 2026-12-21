@@ -27,14 +27,16 @@ export function Logo({ settings, className = 'size-10' }: { settings: SiteSettin
 }
 
 // Two-tone like the logo: first word navy, the rest red.
-export function Wordmark({ settings }: { settings: SiteSettings }) {
+export function Wordmark({ settings, nameClassName = '' }: { settings: SiteSettings; nameClassName?: string }) {
     const [first, ...rest] = settings.site_name.split(' ');
 
     return (
         <span className="flex min-w-0 items-center gap-2 sm:gap-3">
             <Logo settings={settings} className="size-9 shrink-0 sm:size-10" />
-            <span className="poster text-[1.3rem] leading-none sm:text-[1.65rem]">
-                <span className="text-brand-2">{first}</span> <span className="text-brand">{rest.join(' ')}</span>
+            <span className={`grid min-w-0 ${nameClassName}`}>
+                <span className="poster min-w-0 truncate py-0.5 text-nowrap! text-[min(1.3rem,5vw)] leading-none group-data-[compact=true]/nav:[text-overflow:clip] sm:text-[1.65rem]">
+                    <span className="text-brand-2">{first}</span> <span className="text-brand">{rest.join(' ')}</span>
+                </span>
             </span>
         </span>
     );

@@ -1,0 +1,192 @@
+import { cn } from '@/lib/utils';
+import { AnimatePresence, motion, MotionConfig, useMotionValueEvent, useScroll } from 'framer-motion';
+import { Children, cloneElement, isValidElement, useEffect, useState, type MouseEvent, type ReactElement, type ReactNode } from 'react';
+
+// One timing for everything that changes together, so the bar moves as a single piece.
+export const navMotion = 'duration-[600ms] ease-[cubic-bezier(0.4,0,0.2,1)] motion-reduce:duration-0';
+const barShadow =
+    'after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:opacity-0 after:shadow-[0_16px_48px_rgb(14_16_19/0.18)] after:transition-opacity data-[compact=true]:after:opacity-100 after:duration-[600ms] after:ease-[cubic-bezier(0.4,0,0.2,1)]';
+const easeOut = [0.16, 1, 0.3, 1] as const;
+
+// Full width at the top of the page, a floating pill once scrolled. Children can style themselves for the pill with
+// group-data-[compact=true]/nav:*.
+export function Navbar({ children, className }: { children: ReactNode; className?: string }) {
+    const { scrollY } = useScroll();
+    const [visible, setVisible] = useState(false);
+
+    // Two thresholds, so resting right at the edge doesn't make the bar flicker between its two shapes.
+    useMotionValueEvent(scrollY, 'change', (latest) => setVisible((was) => latest > (was ? 60 : 120)));
+
+    return (
+        <MotionConfig reducedMotion="user">
+            {/* Wider than the pill, so it must not catch clicks meant for the page beside it. */}
+            <header className={cn('pointer-events-none fixed inset-x-0 top-0 z-50 px-2 pt-2 sm:px-4 sm:pt-3', className)}>
+                <div data-nav>
+                    {Children.map(children, (child) =>
+                        isValidElement(child) ? cloneElement(child as ReactElement<{ visible?: boolean }>, { visible }) : child,
+                    )}
+                </div>
+            </header>
+        </MotionConfig>
+    );
+}
+
+export function NavBody({ children, className, visible }: { children: ReactNode; className?: string; visible?: boolean }) {
+    return (
+        <nav
+            data-compact={!!visible}
+            className={cn(
+                'group/nav border-ink text-ink pointer-events-auto relative mx-auto hidden items-center justify-between gap-2 rounded-full border px-2.5 py-1.5 transition-[width,transform,background-color] will-change-[width] data-[compact=true]:backdrop-blur-md lg:flex',
+                navMotion,
+                barShadow,
+                visible ? 'bg-paper/85 w-[800px] translate-y-3' : 'bg-paper w-[min(100%,1400px)]',
+                className,
+            )}
+        >
+            {children}
+        </nav>
+    );
+}
+
+export function NavItems({
+    items,
+    active,
+    onItemClick,
+    className,
+}: {
+    items: { name: string; link: string }[];
+    active?: string;
+    onItemClick?: (event: MouseEvent<HTMLAnchorElement>, link: string) => void;
+    className?: string;
+}) {
+    const [hovered, setHovered] = useState<number | null>(null);
+
+    return (
+        <div onMouseLeave={() => setHovered(null)} className={cn('flex flex-1 shrink-0 items-center justify-center text-sm font-medium', className)}>
+            {items.map((item, idx) => (
+                <a
+                    key={item.link}
+                    href={item.link}
+                    onMouseEnter={() => setHovered(idx)}
+                    onClick={(e) => onItemClick?.(e, item.link)}
+                    className={cn('relative px-3.5 py-2 whitespace-nowrap transition-colors duration-300', active === item.link && 'text-brand')}
+                >
+                    {hovered === idx && (
+                        <motion.span
+                            layoutId="nav-hover"
+                            transition={{ type: 'spring', stiffness: 420, damping: 36 }}
+                            className="bg-ink/10 absolute inset-0 rounded-full"
+                        />
+                    )}
+                    <span className="relative">{item.name}</span>
+                </a>
+            ))}
+        </div>
+    );
+}
+
+export function MobileNav({ children, className, visible }: { children: ReactNode; className?: string; visible?: boolean }) {
+    return (
+        <nav
+            data-compact={!!visible}
+            className={cn(
+                'group/nav border-ink text-ink pointer-events-auto relative mx-auto rounded-full border py-1 pr-1 pl-1.5 transition-[width,transform,background-color] will-change-[width] data-[compact=true]:backdrop-blur-md lg:hidden',
+                navMotion,
+                barShadow,
+                visible ? 'bg-paper/85 w-[94%] translate-y-1.5' : 'bg-paper w-full',
+                className,
+            )}
+        >
+            {children}
+        </nav>
+    );
+}
+
+export function MobileNavHeader({ children, className }: { children: ReactNode; className?: string }) {
+    return <div className={cn('flex w-full items-center justify-between gap-2', className)}>{children}</div>;
+}
+
+// Covers the whole screen under the bar, growing out of the menu button. Sits outside the bar in the DOM: the bar's
+// transform and blur would otherwise trap `fixed` inside it.
+export function MobileNavMenu({ children, className, isOpen, onClose }: { children: ReactNode; className?: string; isOpen: boolean; onClose: () => void }) {
+    useEffect(() => {
+        if (!isOpen) return;
+        const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+        // A rotated tablet can end up wide enough that the button to close this is gone.
+        const desktop = window.matchMedia('(min-width: 1024px)');
+        const page = document.documentElement;
+        const overflow = page.style.overflow;
+        window.addEventListener('keydown', onKey);
+        desktop.addEventListener('change', onClose);
+        page.style.overflow = 'hidden';
+        return () => {
+            window.removeEventListener('keydown', onKey);
+            desktop.removeEventListener('change', onClose);
+            page.style.overflow = overflow;
+        };
+    }, [isOpen, onClose]);
+
+    return (
+        <MotionConfig reducedMotion="user">
+            <AnimatePresence>
+                {isOpen && (
+                    <motion.div
+                        data-mobile-menu
+                        initial={{ clipPath: 'circle(0% at calc(100% - 36px) 36px)' }}
+                        animate={{ clipPath: 'circle(150% at calc(100% - 36px) 36px)', transition: { duration: 0.7, ease: easeOut } }}
+                        exit={{ clipPath: 'circle(0% at calc(100% - 36px) 36px)', transition: { duration: 0.4, ease: [0.7, 0, 0.84, 0] } }}
+                        className={cn('bg-ink text-paper fixed inset-0 z-40 overflow-y-auto overscroll-contain motion-reduce:[clip-path:none!important] lg:hidden', className)}
+                    >
+                        {children}
+                    </motion.div>
+                )}
+            </AnimatePresence>
+        </MotionConfig>
+    );
+}
+
+export function MobileNavLink({
+    href,
+    index,
+    active,
+    onClick,
+    children,
+}: {
+    href: string;
+    index: number;
+    active?: boolean;
+    onClick: (event: MouseEvent<HTMLAnchorElement>) => void;
+    children: ReactNode;
+}) {
+    return (
+        <a href={href} onClick={onClick} className="block overflow-hidden border-b border-white/15">
+            <motion.span
+                initial={{ y: '105%' }}
+                animate={{ y: 0 }}
+                transition={{ duration: 0.7, ease: easeOut, delay: 0.1 + index * 0.05 }}
+                className="flex items-baseline gap-3 py-2.5"
+            >
+                <span className={cn('font-mono text-xs tabular-nums', active ? 'text-paper' : 'text-white/45')}>{String(index + 1).padStart(2, '0')}</span>
+                <span className={cn('poster text-[clamp(2.5rem,12.5vw,4rem)]', active && 'text-[color-mix(in_srgb,var(--brand)_55%,white)]')}>{children}</span>
+            </motion.span>
+        </a>
+    );
+}
+
+// Two lines that cross into an X.
+export function MobileNavToggle({ isOpen, onClick }: { isOpen: boolean; onClick: () => void }) {
+    const line = `absolute top-1/2 left-1/2 -ml-[11px] -mt-px h-0.5 w-[22px] bg-current transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]`;
+
+    return (
+        <button
+            type="button"
+            onClick={onClick}
+            aria-expanded={isOpen}
+            aria-label={isOpen ? 'Tutup menu' : 'Buka menu'}
+            className="hover:bg-ink/10 relative size-11 shrink-0 rounded-full transition-colors"
+        >
+            <span aria-hidden className={cn(line, isOpen ? 'rotate-45' : '-translate-y-[4px]')} />
+            <span aria-hidden className={cn(line, isOpen ? '-rotate-45' : 'translate-y-[4px]')} />
+        </button>
+    );
+}

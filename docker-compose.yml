@@ -1,8 +1,8 @@
 # Production stack. Settings come from .env next to this file (see .env.production.example).
 services:
   app:
-    build: .
-    image: cms-app
+    # Built and published by GitHub Actions. Nothing is built on the server: it lacks the memory for it.
+    image: ${APP_IMAGE:-ghcr.io/gingerlyi/cms:latest}
     container_name: cms-app
     restart: unless-stopped
     env_file: .env

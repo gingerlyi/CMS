@@ -7,13 +7,13 @@
 
         <link rel="icon" href="{{ $site->logo_url ?? '/favicon.ico' }}">
 
-        <title inertia>{{ request()->routeIs('home') ? "{$site->content['seo_title']} | {$site->site_name}" : $site->site_name }}</title>
+        <title inertia>{{ request()->routeIs('home*') ? "{$site->content['seo_title']} | {$site->site_name}" : $site->site_name }}</title>
 
-        @unless (request()->routeIs('home'))
+        @unless (request()->routeIs('home*'))
             <meta name="robots" content="noindex">
         @endunless
 
-        @if (request()->routeIs('home'))
+        @if (request()->routeIs('home*'))
             {{-- Written here and not in React: WhatsApp and most crawlers never run the JavaScript. --}}
             <meta name="description" content="{{ $site->content['seo_text'] }}">
             <link rel="canonical" href="{{ url('/') }}">

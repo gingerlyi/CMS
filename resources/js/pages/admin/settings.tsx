@@ -5,6 +5,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import AppLayout from '@/layouts/app-layout';
 import { useImagePick } from '@/lib/shrink-image';
+import { scrollMotion } from '@/lib/utils';
 import { type BreadcrumbItem, type SharedData } from '@/types';
 import { Transition } from '@headlessui/react';
 import { Head, useForm, usePage } from '@inertiajs/react';
@@ -408,6 +409,10 @@ export default function SiteSettings() {
                                 <a
                                     key={id}
                                     href={`#${id}`}
+                                    onClick={(e) => {
+                                        e.preventDefault();
+                                        document.getElementById(id)?.scrollIntoView({ behavior: scrollMotion() });
+                                    }}
                                     className="hover:bg-accent flex items-baseline gap-2.5 px-3 py-1.5 text-[13px] transition-colors"
                                 >
                                     <span className="text-muted-foreground font-mono text-[11px] tabular-nums">{String(i + 1).padStart(2, '0')}</span>

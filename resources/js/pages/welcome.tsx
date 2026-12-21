@@ -4,11 +4,22 @@ import { ContainerScroll } from '@/components/ui/container-scroll-animation';
 import { DottedGlobe, type GlobeHandle } from '@/components/ui/dotted-globe';
 import { PerspectiveTunnel, type TunnelImage } from '@/components/ui/perspective-tunnel-hero';
 import { field, fieldLabel, Logo, Tape, tornEdge, wipe, Wordmark, Words } from '@/components/ui/poster-type';
+import {
+    MobileNav,
+    MobileNavHeader,
+    MobileNavLink,
+    MobileNavMenu,
+    MobileNavToggle,
+    Navbar,
+    NavBody,
+    NavItems,
+    navMotion,
+} from '@/components/ui/resizable-navbar';
 import { SignalSteps } from '@/components/ui/signal-steps';
 import { CrowdCanvas, type CrowdHandle } from '@/components/ui/skiper39';
-import { rupiah } from '@/lib/utils';
+import { rupiah, scrollMotion } from '@/lib/utils';
 import { type Service, type SharedData, type Showcase, type SiteSettings, type Testimonial } from '@/types';
-import { Head, Link, useForm, usePage } from '@inertiajs/react';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import {
@@ -19,7 +30,6 @@ import {
     CheckCircle2,
     ClipboardList,
     ExternalLink,
-    Images,
     Laptop,
     LoaderCircle,
     MapPin,
@@ -35,7 +45,17 @@ import {
     X,
     type LucideIcon,
 } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type FormEventHandler, type MouseEvent } from 'react';
+import {
+    useCallback,
+    useEffect,
+    useMemo,
+    useRef,
+    useState,
+    type ComponentProps,
+    type CSSProperties,
+    type FormEventHandler,
+    type MouseEvent,
+} from 'react';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -52,113 +72,169 @@ const iconFor = (text: string) => icons.find(([re]) => re.test(text))?.[1] ?? Wr
 // The fast-out ease every hover on this page shares.
 const snap = 'ease-[cubic-bezier(0.16,1,0.3,1)]';
 
-function Navbar({ settings }: { settings: SiteSettings }) {
-    const { auth } = usePage<SharedData>().props;
-    const [hidden, setHidden] = useState(false);
-    const [active, setActive] = useState('');
-    const hasMap = settings.latitude !== null;
-    const topLinks = [
-        ['#tentang', 'Tentang'],
-        ['#hasil', 'Hasil'],
-        ['#layanan', 'Harga'],
-        ['#cara-kerja', 'Cara Kerja'],
-        ...(hasMap ? [['#lokasi', 'Lokasi']] : []),
-    ];
-    const quickLinks: [string, string, LucideIcon][] = [
-        ['#hasil', 'Hasil', Images],
-        ['#layanan', 'Harga', Wrench],
-        ['#cara-kerja', 'Cara Kerja', ClipboardList],
-        ['#pesan', 'Pesan', MessageCircle],
-        ...(hasMap ? ([['#lokasi', 'Lokasi', MapPin]] as [string, string, LucideIcon][]) : []),
-    ];
+function scrollToSection(path: string) {
+    if (path === '/') window.scrollTo({ top: 0, behavior: scrollMotion() });
+    else document.getElementById(path.slice(1))?.scrollIntoView({ behavior: scrollMotion() });
+}
 
-    // Marks the section crossing the middle of the screen in both navigation bars.
+// One page, but every section has its own address (/lokasi).
+function goToSection(path: string) {
+    router.push({ url: path, preserveScroll: true, preserveState: true });
+    scrollToSection(path);
+}
+
+function SectionLink({ to, ...props }: { to: string } & ComponentProps<'a'>) {
+    return (
+        <a
+            href={to}
+            onClick={(e) => {
+                // Ctrl-click still opens a new tab.
+                if (e.ctrlKey || e.metaKey || e.shiftKey) return;
+                e.preventDefault();
+                goToSection(to);
+            }}
+            {...props}
+        />
+    );
+}
+
+function SiteNav({ settings }: { settings: SiteSettings }) {
+    const { auth } = usePage<SharedData>().props;
+    const [active, setActive] = useState('');
+    const [menuOpen, setMenuOpen] = useState(false);
+    const items = [
+        { name: 'Tentang', link: '/tentang' },
+        { name: 'Hasil', link: '/hasil' },
+        { name: 'Harga', link: '/layanan' },
+        { name: 'Cara Kerja', link: '/cara-kerja' },
+        ...(settings.latitude !== null ? [{ name: 'Lokasi', link: '/lokasi' }] : []),
+        { name: 'Cek Nota', link: '/cek' },
+        ...(auth.user ? [{ name: 'Dashboard', link: '/dashboard' }] : []),
+    ];
+    const pill = `${wipe} bg-brand before:bg-ink items-center gap-2 rounded-full font-semibold whitespace-nowrap text-white`;
+    const closeMenu = useCallback(() => setMenuOpen(false), []);
+
+    const follow = (e: MouseEvent<HTMLAnchorElement>, link: string) => {
+        setMenuOpen(false);
+        // Ctrl-click still opens a new tab.
+        if (e.ctrlKey || e.metaKey || e.shiftKey) return;
+        e.preventDefault();
+        if (document.getElementById(link.slice(1))) goToSection(link);
+        else router.visit(link);
+    };
+
+    // Marks the section crossing the middle of the screen.
     useEffect(() => {
-        const observer = new IntersectionObserver((entries) => entries.forEach((e) => e.isIntersecting && setActive(`#${e.target.id}`)), {
+        const observer = new IntersectionObserver((entries) => entries.forEach((e) => e.isIntersecting && setActive(`/${e.target.id}`)), {
             rootMargin: '-50% 0px -50% 0px',
         });
         document.querySelectorAll('section[id]').forEach((el) => observer.observe(el));
         return () => observer.disconnect();
     }, []);
 
-    // Slides away while scrolling down, comes back as soon as the visitor scrolls up.
-    useEffect(() => {
-        let last = window.scrollY;
-        const onScroll = () => {
-            const y = window.scrollY;
-            setHidden(y > last && y > 400);
-            last = y;
-        };
-        window.addEventListener('scroll', onScroll, { passive: true });
-        return () => window.removeEventListener('scroll', onScroll);
-    }, []);
+    // The name makes way once the bar shrinks into a pill; the logo stays. Grid tracks animate from the real width, so it moves in step with the bar.
+    const wordmark = (
+        <Wordmark
+            settings={settings}
+            nameClassName={`grid-cols-[1fr] transition-[grid-template-columns,opacity] ${navMotion} group-data-[compact=true]/nav:grid-cols-[0fr] group-data-[compact=true]/nav:opacity-0`}
+        />
+    );
 
     return (
         <>
-            <header
-                className={`fixed inset-x-0 top-0 z-50 px-2 pt-2 transition-transform duration-500 ${snap} sm:px-4 sm:pt-3 ${hidden ? '-translate-y-[130%]' : ''}`}
-            >
-                <nav data-nav className="border-ink bg-paper text-ink flex items-stretch justify-between border">
-                    {/* "#" and not "#top": the hero is sticky, so the browser would stop wherever it is stuck right now. */}
-                    <a href="#" className="min-w-0 px-2 py-1.5 sm:px-3">
-                        <Wordmark settings={settings} />
+            <Navbar>
+                <NavBody>
+                    <SectionLink to="/" className="min-w-0 rounded-full pr-2">
+                        {wordmark}
+                    </SectionLink>
+                    <NavItems items={items} active={active} onItemClick={follow} />
+                    <a href="/pesan" onClick={(e) => follow(e, '/pesan')} className={`${pill} flex shrink-0 px-5 py-2.5 text-sm`}>
+                        Pesan <ArrowUpRight className="size-4" />
                     </a>
-                    <div className="flex shrink-0 items-stretch text-sm font-medium">
-                        {topLinks.map(([href, label]) => (
-                            <a
-                                key={href}
-                                href={href}
-                                className={`${wipe} border-ink before:bg-ink hover:text-paper hidden items-center border-l px-4 lg:flex xl:px-6 ${active === href ? 'bg-ink/10' : ''}`}
+                </NavBody>
+
+                <MobileNav>
+                    <MobileNavHeader>
+                        <div className="min-w-0" onClick={closeMenu}>
+                            <SectionLink to="/" className="block min-w-0">
+                                {wordmark}
+                            </SectionLink>
+                        </div>
+                        <div className="flex shrink-0 items-center gap-1">
+                            {/* Slides out of the bar as the name makes room. */}
+                            <span
+                                className={`invisible grid grid-cols-[0fr] opacity-0 transition-[grid-template-columns,opacity,visibility] ${navMotion} ${menuOpen ? '' : 'group-data-[compact=true]/nav:visible group-data-[compact=true]/nav:grid-cols-[1fr] group-data-[compact=true]/nav:opacity-100'}`}
                             >
-                                {label}
-                            </a>
+                                <span className="min-w-0 overflow-hidden">
+                                    <a href="/pesan" onClick={(e) => follow(e, '/pesan')} className={`${pill} flex px-4 py-2 text-sm`}>
+                                        Pesan
+                                    </a>
+                                </span>
+                            </span>
+                            <MobileNavToggle isOpen={menuOpen} onClick={() => setMenuOpen((open) => !open)} />
+                        </div>
+                    </MobileNavHeader>
+                </MobileNav>
+            </Navbar>
+
+            <MobileNavMenu isOpen={menuOpen} onClose={closeMenu}>
+                <div className="flex min-h-full flex-col justify-between gap-8 px-5 pt-20 pb-6">
+                    <div className="border-t border-white/15">
+                        {items.map((item, i) => (
+                            <MobileNavLink
+                                key={item.link}
+                                href={item.link}
+                                index={i}
+                                active={active === item.link}
+                                onClick={(e) => follow(e, item.link)}
+                            >
+                                {item.name}
+                            </MobileNavLink>
                         ))}
-                        <Link
-                            href={route('track')}
-                            className={`${wipe} border-ink before:bg-ink hover:text-paper hidden items-center border-l px-4 lg:flex xl:px-6`}
-                        >
-                            Cek Nota
-                        </Link>
-                        {auth.user && (
-                            <Link
-                                href={route('dashboard')}
-                                className={`${wipe} border-ink before:bg-ink hover:text-paper hidden items-center border-l px-4 sm:flex`}
-                            >
-                                Dashboard
-                            </Link>
-                        )}
-                        <a
-                            href="#pesan"
-                            className={`${wipe} border-ink bg-brand before:bg-ink flex items-center gap-2 border-l px-4 font-semibold text-white sm:px-6`}
-                        >
-                            Pesan <ArrowUpRight className="hidden size-4 sm:block" />
-                        </a>
                     </div>
-                </nav>
-            </header>
-            {/* Phones have no room for the top links: app-style bottom bar, out of the way while typing in the form. */}
-            <nav
-                data-bottom-nav
-                aria-label="Navigasi cepat"
-                className="bg-ink text-paper fixed inset-x-2 bottom-2 z-50 grid auto-cols-fr grid-flow-col border border-white/25 lg:hidden [body:has(form_:focus)_&]:hidden"
-            >
-                {quickLinks.map(([href, label, Icon]) => (
-                    <a
-                        key={href}
-                        href={href}
-                        className={`flex flex-col items-center gap-1 border-l border-white/15 py-2 text-[10px] font-medium whitespace-nowrap transition-colors first:border-l-0 active:scale-95 ${active === href ? 'bg-brand text-white' : 'text-white/75'}`}
-                    >
-                        <Icon className="size-[18px]" />
-                        {label}
-                    </a>
-                ))}
-            </nav>
+                    <div className="motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-3 [animation-delay:350ms] [animation-fill-mode:backwards] motion-safe:duration-500">
+                        <a
+                            href="/pesan"
+                            onClick={(e) => follow(e, '/pesan')}
+                            className={`${pill} before:bg-paper hover:text-ink flex justify-between px-6 py-4`}
+                        >
+                            Pesan servis <ArrowRight className="size-5" />
+                        </a>
+                        {(settings.whatsapp || settings.address) && (
+                            <div className="mt-4 space-y-1.5 font-mono text-xs leading-snug text-white/60">
+                                {settings.whatsapp && (
+                                    <a
+                                        href={`https://wa.me/${settings.whatsapp}`}
+                                        target="_blank"
+                                        rel="noreferrer"
+                                        className="flex items-center gap-2"
+                                    >
+                                        <MessageCircle className="size-3.5 shrink-0" /> +{settings.whatsapp}
+                                    </a>
+                                )}
+                                {settings.address && (
+                                    <p className="flex items-start gap-2">
+                                        <MapPin className="mt-px size-3.5 shrink-0" /> {settings.address}
+                                    </p>
+                                )}
+                            </div>
+                        )}
+                    </div>
+                </div>
+            </MobileNavMenu>
         </>
     );
 }
 
-function Hero({ settings, cheapest }: { settings: SiteSettings; cheapest: number | null }) {
+function Hero({ settings, cheapest, slides }: { settings: SiteSettings; cheapest: number | null; slides: { src: string; title: string }[] }) {
     const c = settings.content;
+    const [slide, setSlide] = useState(0);
+
+    useEffect(() => {
+        if (slides.length < 2) return;
+        const timer = window.setInterval(() => setSlide((current) => (current + 1) % slides.length), 5000);
+        return () => window.clearInterval(timer);
+    }, [slides.length]);
     const crowd = useRef<CrowdHandle>(null);
     // One sentence per line, so the title breaks where a person would break it.
     const lines = settings.hero_title.match(/[^.?!]+[.?!]*/g)?.map((line) => line.trim()) ?? [settings.hero_title];
@@ -172,7 +248,7 @@ function Hero({ settings, cheapest }: { settings: SiteSettings; cheapest: number
     const readMore = (e: MouseEvent<HTMLButtonElement>) => {
         crowd.current?.face(e.clientX || centerOf(e.currentTarget));
         crowd.current?.jump();
-        setTimeout(() => document.getElementById('tentang')?.scrollIntoView({ behavior: 'smooth' }), 700);
+        setTimeout(() => goToSection('/tentang'), 700);
         setTimeout(() => crowd.current?.face(null), 2000);
     };
 
@@ -182,6 +258,19 @@ function Hero({ settings, cheapest }: { settings: SiteSettings; cheapest: number
             id="top"
             className="bg-brand relative isolate flex h-[100svh] min-h-[560px] flex-col overflow-hidden text-white [@media(min-height:560px)]:sticky [@media(min-height:560px)]:top-0"
         >
+            {slides.length > 0 && (
+                <div className="pointer-events-none absolute inset-0 z-0">
+                    {slides.map((image, i) => (
+                        <img
+                            key={image.src}
+                            src={image.src}
+                            alt={image.title}
+                            className={`absolute inset-0 size-full object-cover transition-opacity duration-1000 ${i === slide ? 'opacity-45' : 'opacity-0'}`}
+                        />
+                    ))}
+                    <div className="absolute inset-0 bg-black/45" />
+                </div>
+            )}
             <div data-hero-dim aria-hidden className="bg-ink pointer-events-none absolute inset-0 z-20 opacity-0" />
 
             <div data-hero className="relative z-10 px-4 pt-20 sm:px-8 sm:pt-24">
@@ -234,12 +323,12 @@ function Hero({ settings, cheapest }: { settings: SiteSettings; cheapest: number
                         <p className="max-w-[48ch] text-[15px] leading-snug sm:text-lg md:col-span-5 xl:col-span-6">{settings.hero_subtitle}</p>
                     )}
                     <div className="flex flex-wrap gap-2 md:col-span-7 md:justify-end xl:col-span-6">
-                        <a
-                            href="#pesan"
+                        <SectionLink
+                            to="/pesan"
                             className={`${wipe} text-brand before:bg-ink inline-flex items-center gap-3 bg-white px-4 py-3 text-sm font-semibold whitespace-nowrap hover:text-white sm:px-7 sm:py-4 sm:text-base`}
                         >
                             {c.hero_order} <ArrowRight className="size-4" />
-                        </a>
+                        </SectionLink>
                         <button
                             type="button"
                             onMouseMove={(e) => crowd.current?.face(e.clientX)}
@@ -519,7 +608,7 @@ function LocationSection({ settings, lat, lng }: { settings: SiteSettings; lat: 
     return (
         <section
             id="lokasi"
-            className="relative flex min-h-[100svh] scroll-mt-0 items-center overflow-hidden bg-black px-4 pt-20 pb-28 text-white sm:px-8 md:py-28"
+            className="relative flex min-h-[100svh] scroll-mt-0 items-center overflow-hidden bg-black px-4 py-20 text-white sm:px-8 md:py-28"
         >
             <div className="relative mx-auto grid w-full max-w-[1400px] items-center gap-10 lg:grid-cols-[1fr_1.1fr]">
                 <div>
@@ -665,7 +754,7 @@ export default function Welcome({ services, showcases, testimonials }: { service
         website: '',
     });
 
-    const goToForm = () => document.getElementById('pesan')?.scrollIntoView({ behavior: 'smooth' });
+    const goToForm = () => goToSection('/pesan');
     const orderService = (id: number) => {
         setData('service_id', String(id));
         goToForm();
@@ -684,6 +773,40 @@ export default function Welcome({ services, showcases, testimonials }: { service
             },
         });
     };
+
+    // Opened directly at /lokasi. Again after the first frame, because Inertia resets the scroll once the page is in,
+    // and every time ScrollTrigger re-measures while the page finishes loading, because it puts the scroll back where it
+    // noted it. Until the visitor takes over.
+    useEffect(() => {
+        const section = document.getElementById(location.pathname.slice(1));
+        if (!section) return;
+        const jump = () => section.scrollIntoView({ behavior: 'instant' });
+        const inputs = ['wheel', 'touchstart', 'pointerdown', 'keydown'];
+        const stop = () => {
+            ScrollTrigger.removeEventListener('refresh', jump);
+            inputs.forEach((input) => window.removeEventListener(input, stop));
+        };
+        jump();
+        requestAnimationFrame(jump);
+        document.fonts?.ready.then(jump);
+        ScrollTrigger.addEventListener('refresh', jump);
+        inputs.forEach((input) => window.addEventListener(input, stop, { passive: true }));
+        return stop;
+    }, []);
+
+    // Inertia rebuilds the page on Back and Forward, which would replay the opening just to move between sections.
+    // Capture runs before its own listener; other pages still go through it.
+    useEffect(() => {
+        const onHistory = (e: PopStateEvent) => {
+            const path = location.pathname;
+            if (!e.state?.page || (path !== '/' && !document.getElementById(path.slice(1)))) return;
+            e.stopImmediatePropagation();
+            router.replace({ url: path, preserveScroll: true, preserveState: true });
+            scrollToSection(path);
+        };
+        window.addEventListener('popstate', onHistory, true);
+        return () => window.removeEventListener('popstate', onHistory, true);
+    }, []);
 
     useEffect(() => {
         const mm = gsap.matchMedia();
@@ -717,7 +840,6 @@ export default function Welcome({ services, showcases, testimonials }: { service
                 .from('[data-hero-meta] > *', { y: 24, opacity: 0, duration: 0.7, stagger: 0.08 }, 'build+=0.35')
                 .from('[data-crowd]', { yPercent: 45, duration: 1.3 }, 'build+=0.1')
                 .from('[data-nav]', { yPercent: -160, duration: 0.8 }, 'build+=0.3')
-                .from('[data-bottom-nav]', { yPercent: 160, duration: 0.8 }, 'build+=0.3')
                 .set('[data-intro]', { display: 'none' }, 'open+=0.8');
 
             // Reading progress along the top edge.
@@ -873,11 +995,11 @@ export default function Welcome({ services, showcases, testimonials }: { service
                 />
             </div>
 
-            <Navbar settings={settings} />
+            <SiteNav settings={settings} />
 
             {/* The hero stays pinned only for as long as these two sections take to cover it. */}
             <div className="relative">
-                <Hero settings={settings} cheapest={cheapest} />
+                <Hero settings={settings} cheapest={cheapest} slides={tunnelImages} />
                 <div className="relative z-10">
                     <Marquee items={complaints} />
                     <Statement label={c.scroll_label} text={c.about_text} />
@@ -920,6 +1042,7 @@ export default function Welcome({ services, showcases, testimonials }: { service
                             img: s.image_url,
                             icon: <Icon />,
                             ctaText: c.showcase_cta,
+                            ctaUrl: '/pesan',
                         };
                     })}
                     onCtaClick={goToForm}
@@ -933,7 +1056,7 @@ export default function Welcome({ services, showcases, testimonials }: { service
 
                 <Testimonials label={c.testimonials_label} title={c.testimonials_title} items={testimonials} />
 
-                <section id="pesan" className="bg-brand relative scroll-mt-0 px-4 pt-20 pb-28 text-white sm:px-8 md:py-28">
+                <section id="pesan" className="bg-brand relative scroll-mt-0 px-4 py-20 text-white sm:px-8 md:py-28">
                     <div className="mx-auto grid max-w-[1400px] gap-10 lg:grid-cols-12 lg:gap-8">
                         <div className="lg:sticky lg:top-24 lg:col-span-6 lg:self-start">
                             <Tape>{c.order_label}</Tape>

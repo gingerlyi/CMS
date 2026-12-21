@@ -1,32 +1,76 @@
-# Deploy ke server (Docker + Nginx Proxy Manager / Nginx)
+# Deploy ke server (Docker + CI/CD)
 
 Domain: **https://cms.documentation.my.id**
 
 Yang jalan di server: 2 container, yaitu `cms-app` (website, port 8080 internal) dan `cms-db` (MySQL 8.4).
-Node/npm **tidak** perlu ada di server. Tampilan (CSS/JS) di-build di laptop lalu ikut terkirim, karena `npm` dan `vite` terlalu berat untuk RAM server.
+Server **tidak pernah build** apa pun. Image website dibuat oleh GitHub Actions, lalu server tinggal mengunduhnya, karena `npm`, `vite` dan `docker build` terlalu berat untuk RAM server.
 
 ---
 
-## 0. Domain: pakai tunnel Cloudflare yang sudah ada
+## Cara kerja CI/CD
 
-Domain `documentation.my.id` sudah di Cloudflare dan server sudah menjalankan tunnel **`noktah`**.
-Website ini cukup ditambahkan sebagai **route baru** di tunnel itu (langkah 4), jadi tidak perlu ubah nameserver,
-tidak perlu buka port, dan Nginx Proxy Manager tidak dipakai.
+```
+git push ke main
+   │
+   ├─ Kualitas kode ── Pint, Prettier, ESLint, TypeScript
+   ├─ Tes ──────────── 66 tes PHP dengan MySQL sungguhan
+   │        (dua-duanya harus lolos; kalau gagal, berhenti di sini dan website tidak berubah)
+   │
+   ├─ Build image ──── Docker image dibuat di mesin GitHub, diunggah ke ghcr.io/gingerlyi/cms
+   │
+   └─ Terpasang di server ─ menunggu https://cms.documentation.my.id/version menampilkan commit baru
 
-## 1. Kirim kode ke server (dari Windows PowerShell)
-
-```powershell
-cd "D:\Jedagjedug\Web Porto\CMS"
-npm ci; npm run build; Remove-Item -Recurse -Force node_modules
-tar -czf ..\cms.tar.gz --exclude=.git --exclude=node_modules --exclude=vendor --exclude=.env --exclude=public/storage --exclude=public/hot --exclude="storage/logs/*.log" .
-scp ..\cms.tar.gz USER@IP_SERVER:/tmp/
+Di server, deploy/auto-deploy.sh (cron, tiap 2 menit):
+   ada image baru? → backup database dan foto → ganti container → migrasi database otomatis
+   → pesan Telegram ✅ berhasil / ❌ gagal
 ```
 
-## 2. Siapkan di server (SSH ke server)
+- Kabar berhasil/gagal masuk ke Telegram (bot yang sama dengan pesan pesanan, lihat [Kabar update website](#kabar-update-website-cicd)).
+- Workflow-nya ada di `.github/workflows/ci-cd.yml`. Hasilnya terlihat di tab **Actions** repo GitHub; centang hijau berarti versi itu sudah tayang.
+- Pull request dan push ke branch lain hanya menjalankan pemeriksaan dan tes, tanpa deploy. Jadi cara aman mencoba perubahan adalah lewat branch dan pull request.
+- GitHub tidak pernah masuk ke server. Server yang bertanya ke GitHub, jadi tidak perlu membuka port, SSH, atau menyimpan kunci di GitHub.
+
+## Update website
+
+```powershell
+git add .
+git commit -m "pesan perubahannya"
+git push
+```
+
+Selesai. Sekitar 5–10 menit kemudian website sudah memakai versi baru. Pantau di tab **Actions**:
+
+| Yang terlihat | Artinya |
+|---|---|
+| Merah di **Kualitas kode** atau **Tes** | Ada yang rusak; website tidak disentuh. Buka job-nya untuk melihat baris yang gagal, perbaiki, lalu push lagi |
+| Merah di **Build image** | Dockerfile gagal dibuat; website tidak disentuh |
+| Merah di **Terpasang di server** | Image sudah jadi, tapi server belum memakainya dalam 20 menit. Cek `tail ~/cms-deploy.log` di server |
+
+Data (database dan foto yang di-upload) aman di setiap update, karena disimpan di volume Docker `cms_dbdata` dan `cms_uploads`.
+
+## Kembali ke versi sebelumnya (rollback)
+
+Setiap image juga diberi nama sesuai commit-nya, misalnya `sha-6781c56`. Daftarnya ada di GitHub → profil → **Packages** → **cms**.
+
+```bash
+cd /opt/cms
+echo "APP_IMAGE=ghcr.io/gingerlyi/cms:sha-6781c56" >> .env    # ganti dengan commit yang masih bagus
+bash deploy/auto-deploy.sh
+```
+
+Selama baris `APP_IMAGE` itu ada, server bertahan di versi tersebut walau ada push baru. Setelah masalahnya diperbaiki dan di-push, hapus baris itu dari `.env` agar server kembali mengikuti versi terbaru. Kalau masalahnya ada di migrasi database, pulihkan juga database dari backup yang dibuat sebelum update (lihat **Backup**).
+
+---
+
+## Pasang dari nol
+
+Langkah ini hanya untuk server baru. Server yang sekarang sudah melewatinya.
+
+### 1. Ambil berkas konfigurasi (di server)
 
 ```bash
 sudo mkdir -p /opt/cms && sudo chown $USER /opt/cms
-tar -xzf /tmp/cms.tar.gz -C /opt/cms
+git clone https://github.com/gingerlyi/CMS.git /opt/cms
 cd /opt/cms
 cp .env.production.example .env
 chmod 600 .env
@@ -41,35 +85,16 @@ Isi `.env` (`nano .env`). Kolom yang wajib diganti:
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | akun login panel admin (password yang kuat) |
 | `APP_PORT` | biarkan `8080`, kecuali port itu sudah dipakai aplikasi lain |
 
-## 3. Jalankan
-
-**Dengan tunnel Cloudflare yang sudah ada (yang kita pakai):**
+### 2. Jalankan
 
 ```bash
 ss -tlnp | grep ':8080 '   # kalau ada isinya, port 8080 sudah dipakai: ganti APP_PORT di .env (misal 8085)
-docker compose up -d --build
+docker compose up -d       # mengunduh image dari GitHub, tidak build
 ```
 
-**Kalau Nginx Proxy Manager berjalan di Docker:**
+Kalau Nginx Proxy Manager berjalan di Docker, cari nama network-nya dengan `docker network ls`, tambahkan ke `.env` (contoh `NPM_NETWORK=npm_default`), lalu jalankan `docker compose -f docker-compose.yml -f docker-compose.npm.yml up -d`.
 
-```bash
-# cari nama network NPM
-docker network ls
-# tambahkan ke .env, contoh: NPM_NETWORK=npm_default
-echo "NPM_NETWORK=npm_default" >> .env
-
-docker compose -f docker-compose.yml -f docker-compose.npm.yml up -d --build
-```
-
-**Kalau Nginx terpasang langsung di server (bukan Docker):**
-
-```bash
-docker compose up -d --build
-```
-
-Migrasi database jalan otomatis setiap container start. **Jangan jalankan dua build bersamaan**: cek dulu dengan `pgrep -af "docker-compose"` (harus kosong), karena dua build sekaligus bisa membuat server tidak merespons.
-
-Isi data awal (akun admin, logo, warna, contoh layanan dan galeri). **Cukup sekali:**
+Migrasi database jalan otomatis setiap container start. Isi data awal (akun admin, logo, warna, contoh layanan dan galeri). **Cukup sekali:**
 
 ```bash
 docker compose exec app php artisan db:seed --force
@@ -77,9 +102,11 @@ docker compose exec app php artisan db:seed --force
 
 Cek: `curl -I http://127.0.0.1:8080/up` harus menjawab `HTTP/1.1 200`.
 
-## 4. Sambungkan domain
+### 3. Sambungkan domain
 
-### Cloudflare Tunnel (yang kita pakai)
+#### Cloudflare Tunnel (yang kita pakai)
+
+Domain `documentation.my.id` sudah di Cloudflare dan server sudah menjalankan tunnel **`noktah`**, jadi website cukup ditambahkan sebagai route baru. Tidak perlu ubah nameserver atau membuka port.
 
 Cloudflare → **Zero Trust** → **Networks** → **Tunnels** → **noktah** → **Routes** → **Add route** → **Published application**:
 
@@ -93,18 +120,15 @@ Cloudflare → **Zero Trust** → **Networks** → **Tunnels** → **noktah** �
 
 DNS `cms.documentation.my.id` dibuat otomatis oleh Cloudflare saat route disimpan. Nyalakan juga **SSL/TLS → Edge Certificates → Always Use HTTPS**.
 
-### A. Nginx Proxy Manager
+#### Nginx Proxy Manager
 
 *Hosts → Proxy Hosts → Add Proxy Host*
 
 - **Details**: Domain Names `cms.documentation.my.id`, Scheme `http`, Forward Hostname `cms-app`, Forward Port `8080`, centang *Block Common Exploits*.
 - **SSL**: *Request a new SSL Certificate*, centang *Force SSL* dan *HTTP/2 Support*, setujui Let's Encrypt.
-- **Advanced** (supaya upload foto/logo sampai 10 MB tidak ditolak):
-  ```nginx
-  client_max_body_size 12m;
-  ```
+- **Advanced** (supaya upload foto/logo sampai 10 MB tidak ditolak): `client_max_body_size 12m;`
 
-### B. Nginx di server
+#### Nginx di server
 
 `/etc/nginx/sites-available/cms.documentation.my.id`:
 
@@ -131,7 +155,19 @@ sudo nginx -t && sudo systemctl reload nginx
 sudo certbot --nginx -d cms.documentation.my.id
 ```
 
-## 5. Selesai, lalu cek
+### 4. Nyalakan update otomatis
+
+Jalankan sekali di server. Setelah itu setiap push ke `main` yang lolos tes langsung terpasang:
+
+```bash
+(crontab -l 2>/dev/null; echo '*/2 * * * * bash /opt/cms/deploy/auto-deploy.sh >> "$HOME/cms-deploy.log" 2>&1') | crontab -
+```
+
+Image di `ghcr.io/gingerlyi/cms` harus **Public** supaya server bisa mengunduhnya tanpa login: GitHub → profil → **Packages** → **cms** → **Package settings** → **Change visibility** → **Public**. Repo-nya sendiri sudah publik, jadi tidak ada yang tersembunyi di dalamnya; `.env` tidak pernah ikut masuk ke image.
+
+Berkas di server yang bukan bagian dari image (`docker-compose.yml` dan `deploy/*.sh`) jarang berubah. Kalau berubah, ambil versi barunya dengan `git pull` di `/opt/cms`, atau salin dengan `scp`.
+
+### 5. Selesai, lalu cek
 
 - https://cms.documentation.my.id tampil dengan gembok HTTPS.
 - https://cms.documentation.my.id/login, masuk dengan `ADMIN_EMAIL` / `ADMIN_PASSWORD`.
@@ -140,21 +176,9 @@ sudo certbot --nginx -d cms.documentation.my.id
 
 ---
 
-## Update website nanti
-
-Ulangi langkah 1 (buat `cms.tar.gz` lalu `scp`), kemudian di server:
-
-```bash
-cd /opt/cms
-tar -xzf /tmp/cms.tar.gz -C /opt/cms        # .env tidak ikut tertimpa
-docker compose up -d --build
-```
-
-Data (database dan foto yang di-upload) aman, karena disimpan di volume Docker `cms_dbdata` dan `cms_uploads`.
-
 ## Backup
 
-`deploy/backup.sh` menyalin database dan foto ke `~/cms-backups` di server, dan menyimpan 14 hari terakhir.
+`deploy/backup.sh` menyalin database dan foto ke `~/cms-backups` di server, dan menyimpan 14 hari terakhir. Selain jadwal harian, backup juga dibuat otomatis sebelum setiap update.
 
 Aktifkan jadwal harian pukul 02.30 WIB. Cukup sekali, di server (19.30 karena server memakai UTC):
 
@@ -191,7 +215,7 @@ Setiap pesanan dari website dikirim juga ke Telegram, supaya tetap ketahuan wala
 
 1. Di Telegram, chat **@BotFather**, kirim `/newbot`, ikuti langkahnya, lalu salin **token** yang diberikan.
 2. Kirim pesan apa saja ke bot baru itu, lalu buka `https://api.telegram.org/bot<TOKEN>/getUpdates` di browser. Angka di `"chat":{"id":...}` adalah **chat ID**.
-3. Di server, isi kedua nilai itu lalu nyalakan ulang website (hanya beberapa detik, tanpa build):
+3. Di server, isi kedua nilai itu lalu nyalakan ulang website (hanya beberapa detik):
 
 ```bash
 cd /opt/cms
@@ -202,6 +226,13 @@ docker compose up -d
 4. Coba kirim satu pesanan dari website, lalu hapus di panel admin. Kalau pesannya tidak masuk, lihat alasannya dengan `docker logs cms-app 2>&1 | grep -i telegram`.
 
 Mau pesannya masuk ke grup? Tambahkan bot ke grup itu; chat ID grup berawalan tanda minus.
+
+### Kabar update website (CI/CD)
+
+Bot yang sama juga mengabari setiap update:
+
+- **✅ Website sudah diperbarui** / **❌ Update gagal** dikirim oleh server sesudah memasang versi baru. Ini langsung jalan begitu `TELEGRAM_*` di `.env` terisi; tidak perlu pengaturan lain.
+- **❌ CI/CD gagal** (tes merah, build gagal) dikirim oleh GitHub. Untuk ini, simpan token dan chat ID yang sama di GitHub sekali saja: repo → **Settings** → **Secrets and variables** → **Actions** → **New repository secret**, buat `TELEGRAM_BOT_TOKEN` dan `TELEGRAM_CHAT_ID`. Tanpa itu, kabar gagal tetap datang lewat email GitHub.
 
 ## Lupa kata sandi admin
 
@@ -215,9 +246,12 @@ docker exec -it cms-app php artisan tinker --execute="App\Models\User::first()->
 
 | Gejala | Cek |
 |--------|-----|
-| Cloudflare: error 502 / 1033 | `curl -I http://127.0.0.1:8080/up` di server harus 200; URL route di tunnel harus cocok dengan cara cloudflared berjalan (tabel di langkah 4) |
+| Push sudah hijau sampai **Build image**, tapi website tidak berubah | `tail ~/cms-deploy.log` di server; `crontab -l` harus memuat baris `auto-deploy.sh`; `.env` tidak boleh masih memuat `APP_IMAGE=` yang mengunci versi lama |
+| `deploy.log` berisi `unauthorized` atau `denied` | Image di GitHub Packages masih Private (langkah 4 di **Pasang dari nol**) |
+| Versi baru terpasang tapi `cms-app` tidak `healthy` | `docker compose logs app --tail=100`, lalu rollback (lihat di atas) |
+| Cloudflare: error 502 / 1033 | `curl -I http://127.0.0.1:8080/up` di server harus 200; URL route di tunnel harus cocok dengan cara cloudflared berjalan (tabel di langkah 3) |
 | 502 Bad Gateway di NPM | `docker ps` (apakah `cms-app` Up?), dan apakah NPM satu network: `docker network inspect $NPM_NETWORK` |
 | Tampilan berantakan / CSS tidak muncul | `APP_URL` di `.env` harus `https://cms.documentation.my.id`, lalu `docker compose up -d` |
 | Error 500 | `docker compose logs app --tail=100` |
-| Upload foto gagal (413) | tambahkan `client_max_body_size 12m;` di proxy (langkah 4) |
+| Upload foto gagal (413) | tambahkan `client_max_body_size 12m;` di proxy (langkah 3) |
 | `db:seed` menolak jalan | `ADMIN_PASSWORD` di `.env` masih kosong |

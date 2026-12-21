@@ -1,0 +1,190 @@
+# Every push and pull request is checked. A push to main that passes is built into a Docker image on GitHub's
+# machines and published; the server picks it up by itself (deploy/auto-deploy.sh). See DEPLOY.md.
+name: CI/CD
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  IMAGE: ghcr.io/gingerlyi/cms
+  SITE_URL: https://cms.documentation.my.id
+
+jobs:
+  quality:
+    name: Kualitas kode
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          tools: composer:v2
+          coverage: none
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install dependencies
+        run: |
+          composer install --no-interaction --prefer-dist --no-progress
+          npm ci
+
+      - name: PHP code style (Pint)
+        run: vendor/bin/pint --test
+
+      - name: Formatting (Prettier)
+        run: npm run format:check
+
+      - name: Lint (ESLint)
+        run: npx eslint .
+
+      - name: Types (TypeScript)
+        run: npx tsc --noEmit
+
+  tests:
+    name: Tes
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: servis_elektronik_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -proot --silent"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=30
+    env:
+      DB_HOST: 127.0.0.1
+      DB_PORT: 3306
+      DB_USERNAME: root
+      DB_PASSWORD: root
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          tools: composer:v2
+          coverage: none
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install dependencies
+        run: |
+          composer install --no-interaction --prefer-dist --no-progress
+          npm ci
+
+      # The pages under test load the built CSS and JS through the Vite manifest.
+      - name: Build front-end
+        run: npm run build
+
+      - name: Prepare environment
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+
+      - name: Run tests
+        run: php artisan test
+
+  image:
+    name: Build image
+    needs: [quality, tests]
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: docker/setup-buildx-action@v4
+
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - id: meta
+        uses: docker/metadata-action@v6
+        with:
+          images: ${{ env.IMAGE }}
+          tags: |
+            type=raw,value=latest
+            type=sha,prefix=sha-
+
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          platforms: linux/amd64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          build-args: APP_VERSION=${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  deploy:
+    name: Terpasang di server
+    needs: image
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    environment:
+      name: production
+      url: ${{ env.SITE_URL }}
+    steps:
+      # The server checks for a new image every two minutes, then backs up and restarts; this waits until the site
+      # reports the commit that was just built.
+      - name: Wait for the new version
+        run: |
+          for attempt in $(seq 1 120); do
+            live="$(curl -fsS -m 10 "$SITE_URL/version" || true)"
+            if [ "$live" = "$GITHUB_SHA" ]; then
+              echo "Live: $live"
+              exit 0
+            fi
+            echo "Live: ${live:-(no answer)}, waiting for $GITHUB_SHA"
+            sleep 10
+          done
+          echo "::error::The site did not switch to $GITHUB_SHA within 20 minutes. On the server: tail ~/cms-deploy.log"
+          exit 1
+
+  notify:
+    name: Kabar ke Telegram
+    needs: [quality, tests, image, deploy]
+    if: failure() && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      # A successful update is announced by the server itself; this covers what fails before it gets there.
+      # Needs the repository secrets TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID; without them it does nothing.
+      - name: Send
+        env:
+          TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          CHAT: ${{ secrets.TELEGRAM_CHAT_ID }}
+          MESSAGE: ${{ github.event.head_commit.message }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          [ -n "$TOKEN" ] && [ -n "$CHAT" ] || { echo "Telegram secrets not set"; exit 0; }
+          text="❌ CI/CD gagal untuk versi ${GITHUB_SHA::7} (${MESSAGE%%$'\n'*}). Website tidak diubah kecuali gagalnya di langkah terakhir. Lihat: $RUN_URL"
+          curl -fsS -m 10 -o /dev/null --data-urlencode "chat_id=$CHAT" --data-urlencode "text=$text" \
+            "https://api.telegram.org/bot$TOKEN/sendMessage"
