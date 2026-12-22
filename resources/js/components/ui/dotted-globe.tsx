@@ -163,7 +163,7 @@ export function DottedGlobe({ lat, lng, label, focused = false, onMarkerClick, o
                 ctx.stroke();
 
                 if (label && !v.focused) {
-                    ctx.font = '500 12px "IBM Plex Mono", monospace';
+                    ctx.font = '600 13px "IBM Plex Sans", sans-serif';
                     const w = ctx.measureText(label).width + 16;
                     // Keep the pill inside the circular mask even when the marker sits near the rim.
                     const x = gsap.utils.clamp(width * 0.12, width * 0.88 - w, m[0] - w / 2);

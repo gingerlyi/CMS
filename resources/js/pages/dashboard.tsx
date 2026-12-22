@@ -4,7 +4,7 @@ import { statusColors, statusLabels } from '@/lib/order-status';
 import { rupiah } from '@/lib/utils';
 import { type BreadcrumbItem, type Order, type OrderStatus, type SharedData } from '@/types';
 import { Head, Link, usePage } from '@inertiajs/react';
-import { ArrowRight, ArrowUpRight, ExternalLink, Images, Palette, Quote, Wrench } from 'lucide-react';
+import { ArrowUpRight, ExternalLink, Images, Palette, Quote, Wrench } from 'lucide-react';
 import { useEffect, useState, type PointerEvent, type ReactNode } from 'react';
 
 // Laid out like the instrument panel on a workbench: tiles share their edges, every number is the shop's own data.
@@ -85,7 +85,7 @@ function Tile({ title, action, className = '', children }: { title?: ReactNode; 
         <section className={`bg-card text-card-foreground relative flex min-w-0 flex-col p-4 sm:p-5 ${className}`}>
             {(title || action) && (
                 <header className="mb-4 flex items-center justify-between gap-3">
-                    {title && <h3 className="text-muted-foreground font-mono text-[11px] font-medium tracking-[0.12em] uppercase">{title}</h3>}
+                    {title && <h3 className="text-muted-foreground text-xs font-medium">{title}</h3>}
                     {action}
                 </header>
             )}
@@ -104,7 +104,7 @@ function Segments<T extends string>({ value, options, onChange, label }: { value
                     role="radio"
                     aria-checked={o === value}
                     onClick={() => onChange(o)}
-                    className={`focus-visible:ring-ring px-2.5 py-1 font-mono text-[11px] font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none ${o === value ? 'bg-foreground text-background' : 'text-muted-foreground hover:text-foreground'}`}
+                    className={`focus-visible:ring-ring px-2.5 py-1 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none ${o === value ? 'bg-foreground text-background' : 'text-muted-foreground hover:text-foreground'}`}
                 >
                     {o}
                 </button>
@@ -128,15 +128,15 @@ function HeroTile({ name, daily }: { name: string; daily: Day[] }) {
     return (
         <Tile className="sm:col-span-2">
             <h1 className="poster motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-3 text-[clamp(2.75rem,5vw,4.5rem)] motion-safe:duration-500">
-                Halo, <span className="text-signal">{name}.</span>
+                Halo, {name}.
             </h1>
             <p className="text-muted-foreground mt-2 text-sm">Ringkasan bengkel 30 hari terakhir.</p>
             <div className="mt-5 flex flex-wrap items-end justify-between gap-x-6 gap-y-1">
                 <div>
-                    <p className="text-muted-foreground font-mono text-[11px] tracking-[0.12em] uppercase">Pesanan masuk</p>
+                    <p className="text-muted-foreground text-xs font-medium">Pesanan masuk</p>
                     <p className="poster mt-1 text-[3.5rem] tabular-nums">{num.format(shown)}</p>
                 </div>
-                <p className="pb-1 font-mono text-xs tabular-nums">
+                <p className="pb-1 text-xs tabular-nums">
                     <span className={change >= 0 ? 'text-signal' : 'text-muted-foreground'}>
                         {change >= 0 ? '+' : '−'}
                         {Math.abs(change)}
@@ -165,7 +165,7 @@ function HeroTile({ name, daily }: { name: string; daily: Day[] }) {
                         />
                     ))}
                 </div>
-                <div className="text-muted-foreground mt-2 flex items-center justify-between font-mono text-[11px]">
+                <div className="text-muted-foreground mt-2 flex items-center justify-between text-xs font-medium">
                     <span>{dayLabel(month[0].date)}</span>
                     <span className="text-foreground" aria-live="polite">
                         {hover !== null ? `${dayLabel(month[hover].date)}: ${month[hover].masuk} pesanan` : 'Pesanan per hari'}
@@ -186,7 +186,7 @@ function StatusTile({ counts }: { counts: Props['counts'] }) {
     return (
         <Tile title="Status pesanan">
             <p className="poster text-[2.75rem] tabular-nums">
-                {num.format(total)} <span className="text-muted-foreground font-mono text-xs font-medium tracking-normal normal-case">total</span>
+                {num.format(total)} <span className="text-muted-foreground text-xs font-medium">total</span>
             </p>
             <div className="mt-4 flex h-8 gap-px" onPointerLeave={() => setHover(null)}>
                 {total === 0 && <span className="bg-muted flex-1" aria-hidden />}
@@ -217,7 +217,7 @@ function StatusTile({ counts }: { counts: Props['counts'] }) {
                                 <span className="size-2" style={{ background: statusFill[k] }} aria-hidden />
                                 {statusLabels[k]}
                             </span>
-                            <span className="font-mono tabular-nums">{counts[k] ?? 0}</span>
+                            <span className="tabular-nums">{counts[k] ?? 0}</span>
                         </Link>
                     </li>
                 ))}
@@ -240,7 +240,7 @@ function CompletionTile({ counts }: { counts: Props['counts'] }) {
     });
 
     return (
-        <Tile title="Tingkat selesai" action={<span className="text-muted-foreground font-mono text-[11px]">tanpa batal</span>}>
+        <Tile title="Tingkat selesai" action={<span className="text-muted-foreground text-xs font-medium">tanpa batal</span>}>
             <div className="flex flex-1 flex-col items-center justify-center">
                 <svg width="170" height="94" viewBox="0 0 150 86" aria-hidden>
                     <path d="M 13 78 A 62 62 0 0 1 137 78" fill="none" strokeWidth="7" style={{ stroke: 'var(--muted)' }} />
@@ -270,7 +270,7 @@ function CompletionTile({ counts }: { counts: Props['counts'] }) {
                     <rect x="71" y="74" width="8" height="8" style={{ fill: 'var(--foreground)' }} />
                 </svg>
                 <p className="poster mt-2 text-[2.75rem] tabular-nums">{(t * 100).toFixed(0)}%</p>
-                <p className="text-muted-foreground mt-1 font-mono text-[11px] tabular-nums">
+                <p className="text-muted-foreground mt-1 text-xs tabular-nums">
                     {done} dari {relevant} pesanan selesai
                 </p>
             </div>
@@ -325,7 +325,7 @@ function TrendTile({ daily }: { daily: Day[] }) {
                     </p>
                     <p className="poster mt-1 text-[2.75rem] tabular-nums">{hover === null ? sum(b) : b[idx]}</p>
                 </div>
-                <span className="bg-foreground text-background ml-auto px-2 py-1 font-mono text-[11px] font-medium tabular-nums">
+                <span className="bg-foreground text-background ml-auto px-2 py-1 text-xs font-medium tabular-nums">
                     {hover === null ? range.replace('H', ' hari') : dayLabel(days[idx].date)}
                 </span>
             </div>
@@ -379,7 +379,7 @@ function TrendTile({ daily }: { daily: Day[] }) {
                     style={{ left, top: `${(pb[idx][1] / H) * 100}%`, opacity: hover !== null ? 1 : 0 }}
                 />
             </div>
-            <div className="text-muted-foreground mt-2 flex justify-between font-mono text-[11px]" aria-hidden>
+            <div className="text-muted-foreground mt-2 flex justify-between text-xs font-medium" aria-hidden>
                 <span>{dayLabel(days[0].date)}</span>
                 <span>{dayLabel(days[Math.floor(days.length / 2)].date)}</span>
                 <span>Hari ini</span>
@@ -401,8 +401,7 @@ function ServicesTile({ topServices }: { topServices: Props['topServices'] }) {
             ) : (
                 <>
                     <p className="poster text-[2.75rem] tabular-nums">
-                        {num.format(total)}{' '}
-                        <span className="text-muted-foreground font-mono text-xs font-medium tracking-normal normal-case">pesanan</span>
+                        {num.format(total)} <span className="text-muted-foreground text-xs font-medium">pesanan</span>
                     </p>
                     <div className="mt-4 flex h-8 gap-px" onPointerLeave={() => setHover(null)}>
                         {topServices.map((a, i) => (
@@ -431,7 +430,7 @@ function ServicesTile({ topServices }: { topServices: Props['topServices'] }) {
                                     <span className="size-2 shrink-0" style={{ background: serviceFill[i % serviceFill.length] }} aria-hidden />
                                     <span className="truncate">{a.label}</span>
                                 </span>
-                                <span className="font-mono tabular-nums">{((a.value / total) * 100).toFixed(0)}%</span>
+                                <span className="tabular-nums">{((a.value / total) * 100).toFixed(0)}%</span>
                             </li>
                         ))}
                     </ul>
@@ -449,10 +448,8 @@ function NewOrdersTile({ count, orders, daily }: { count: number; orders: Order[
     return (
         <section className="bg-brand relative flex min-w-0 flex-col p-4 text-white sm:p-5 lg:row-span-2">
             <header className="flex items-center justify-between">
-                <h3 className="font-mono text-[11px] font-medium tracking-[0.12em] text-white/80 uppercase">Pesanan baru</h3>
-                <span className="text-brand bg-white px-1.5 py-0.5 font-mono text-[10px] font-medium tracking-wider uppercase">
-                    {count ? 'Menunggu' : 'Aman'}
-                </span>
+                <h3 className="text-xs font-medium text-white/80">Pesanan baru</h3>
+                <span className="text-brand bg-white px-1.5 py-0.5 text-xs font-medium">{count ? 'Menunggu' : 'Aman'}</span>
             </header>
 
             <p className="poster mt-4 text-[6rem] tabular-nums">{count}</p>
@@ -463,7 +460,7 @@ function NewOrdersTile({ count, orders, daily }: { count: number; orders: Order[
                     <li key={o.id} className="py-2">
                         <div className="flex items-baseline justify-between gap-2 text-[13px] font-semibold">
                             <span className="truncate">{o.name}</span>
-                            <span className="shrink-0 font-mono text-[11px] font-medium text-white/75">{timeAgo(o.created_at)}</span>
+                            <span className="shrink-0 text-xs font-medium text-white/75">{timeAgo(o.created_at)}</span>
                         </div>
                         <p className="mt-0.5 truncate text-xs text-white/80">
                             {o.service?.name ?? 'Lainnya'} · {o.device}
@@ -482,13 +479,13 @@ function NewOrdersTile({ count, orders, daily }: { count: number; orders: Order[
                         />
                     ))}
                 </div>
-                <p className="mt-1.5 font-mono text-[10px] text-white/70">Pesanan masuk 10 hari terakhir</p>
+                <p className="mt-1.5 text-xs font-medium text-white/70">Pesanan masuk 10 hari terakhir</p>
 
                 <Link
                     href={count > 0 ? '/admin/orders?status=baru' : '/admin/orders'}
                     className="text-brand hover:bg-ink mt-4 flex w-full items-center justify-between gap-2 bg-white px-4 py-3 text-sm font-semibold transition-colors hover:text-white"
                 >
-                    {count > 0 ? 'Tangani sekarang' : 'Lihat semua pesanan'} <ArrowRight className="size-4" />
+                    {count > 0 ? 'Tangani sekarang' : 'Lihat semua pesanan'}
                 </Link>
             </div>
         </section>
@@ -554,7 +551,7 @@ function RevenueTile({ daily }: { daily: Day[] }) {
             <div className="@container">
                 <p className="poster text-[min(2.75rem,15cqw)] tabular-nums">{rupiah.format(shown)}</p>
             </div>
-            <p className="mt-1 font-mono text-xs tabular-nums">
+            <p className="mt-1 text-xs tabular-nums">
                 <span className={change >= 0 ? 'text-signal' : 'text-muted-foreground'}>
                     {change >= 0 ? '+' : '−'}
                     {rupiah.format(Math.abs(change))}
@@ -587,7 +584,7 @@ function WeekdaysTile({ weekdays }: { weekdays: number[] }) {
             <div className="flex flex-1 items-end gap-2 sm:gap-3" style={{ minHeight: 120 }}>
                 {weekdays.map((v, i) => (
                     <div key={i} className="flex h-full flex-1 flex-col items-center justify-end gap-1.5">
-                        <span className="text-muted-foreground font-mono text-[11px] tabular-nums">{v}</span>
+                        <span className="text-muted-foreground text-xs tabular-nums">{v}</span>
                         <span
                             className={`w-full ${i === busiest ? 'bg-signal' : 'bg-foreground'}`}
                             style={{
@@ -596,9 +593,7 @@ function WeekdaysTile({ weekdays }: { weekdays: number[] }) {
                                 transition: `height 900ms ${EASE} ${i * 60}ms`,
                             }}
                         />
-                        <span className={`font-mono text-[11px] ${i === busiest ? 'text-signal font-medium' : 'text-muted-foreground'}`}>
-                            {weekdayNames[i]}
-                        </span>
+                        <span className={`text-xs font-medium ${i === busiest ? 'text-signal' : 'text-muted-foreground'}`}>{weekdayNames[i]}</span>
                     </div>
                 ))}
             </div>
@@ -610,7 +605,7 @@ function WeekdaysTile({ weekdays }: { weekdays: number[] }) {
                 ].map(([k, v]) => (
                     <div key={k} className="min-w-0">
                         <dt className="text-muted-foreground text-[11px]">{k}</dt>
-                        <dd className="mt-0.5 font-mono text-sm font-medium tabular-nums">{v}</dd>
+                        <dd className="mt-0.5 text-sm font-medium tabular-nums">{v}</dd>
                     </div>
                 ))}
             </dl>
@@ -628,7 +623,7 @@ function LatestTile({ orders }: { orders: Order[] }) {
             className="sm:col-span-2 lg:col-span-4 xl:col-span-2"
             action={
                 <Link href="/admin/orders" className="text-signal inline-flex items-center gap-1 text-xs font-medium hover:underline">
-                    Semua <ArrowRight className="size-3.5" />
+                    Semua
                 </Link>
             }
         >
@@ -653,11 +648,7 @@ function LatestTile({ orders }: { orders: Order[] }) {
                                 {o.service?.name ?? 'Lainnya'} · {timeAgo(o.created_at)}
                             </p>
                         </div>
-                        <span
-                            className={`shrink-0 px-1.5 py-0.5 font-mono text-[10px] font-medium tracking-wider uppercase ${statusColors[o.status]}`}
-                        >
-                            {statusLabels[o.status]}
-                        </span>
+                        <span className={`shrink-0 px-1.5 py-0.5 text-xs font-medium ${statusColors[o.status]}`}>{statusLabels[o.status]}</span>
                     </li>
                 ))}
             </ul>

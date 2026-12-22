@@ -86,7 +86,7 @@ export default function Testimonials({ testimonials }: { testimonials: Testimoni
                                 <p className="max-w-[70ch] leading-snug [overflow-wrap:anywhere]">{t.quote}</p>
                                 <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
                                     <span className="poster text-[1.4rem]">{t.name}</span>
-                                    {t.device && <span className="text-muted-foreground font-mono text-xs">{t.device}</span>}
+                                    {t.device && <span className="text-muted-foreground text-xs font-medium">{t.device}</span>}
                                     {!t.is_active && <Badge variant="secondary">Disembunyikan</Badge>}
                                 </p>
                             </div>

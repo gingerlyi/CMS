@@ -1,6 +1,5 @@
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState, type ReactNode, type TouchEvent } from 'react';
-import { Tape, Words } from './poster-type';
 
 export interface CarouselItem {
     tag?: string | null;
@@ -16,7 +15,6 @@ export interface CarouselItem {
 
 export interface CoverFlowCarouselProps {
     items: CarouselItem[];
-    sectionLabel?: string;
     title?: string;
     autoplay?: boolean;
     autoplayDelay?: number;
@@ -38,7 +36,6 @@ const hidden: [number, number, number, number, number, string] = [0, 0.4, 0, 0, 
 
 export function CoverFlowCarousel({
     items,
-    sectionLabel,
     title,
     autoplay = true,
     autoplayDelay = 5000,
@@ -93,22 +90,17 @@ export function CoverFlowCarousel({
     return (
         <section
             id={id}
-            className={`bg-paper text-ink relative w-full overflow-hidden px-4 py-20 select-none sm:px-8 md:py-28 ${className}`}
+            className={`text-ink relative w-full overflow-hidden bg-white px-4 py-20 select-none sm:px-8 md:py-28 ${className}`}
             onMouseEnter={() => setIsHovered(true)}
             onMouseLeave={() => setIsHovered(false)}
             onTouchStart={(e) => (touchStartX.current = e.touches[0].clientX)}
             onTouchEnd={handleTouchEnd}
         >
             <div className="relative mx-auto w-full max-w-[1400px]">
-                {sectionLabel && <Tape tone="brand">{sectionLabel}</Tape>}
-                {title && (
-                    <h2 data-drift className="poster mt-3 text-[clamp(3rem,7vw,8.5rem)]">
-                        <Words text={title} />
-                    </h2>
-                )}
+                {title && <h2 className="poster text-[clamp(2.5rem,5.5vw,5rem)]">{title}</h2>}
 
                 {/* 3D coverflow stage */}
-                <div data-reveal="zoom" className="relative mt-10 flex h-[560px] w-full items-center justify-center [perspective:1400px] md:mt-14">
+                <div className="relative mt-10 flex h-[560px] w-full items-center justify-center [perspective:1400px] md:mt-14">
                     {items.map((item, idx) => {
                         let offset = (idx - currentIndex + total) % total;
                         if (offset > total / 2) offset -= total;
@@ -129,16 +121,16 @@ export function CoverFlowCarousel({
                                         <div className="grid size-full place-items-center text-white/90 [&_svg]:size-28 [&_svg]:stroke-[1.25]">{item.icon}</div>
                                     )}
                                     {item.tag && (
-                                        <span className="bg-ink text-paper absolute top-3 left-3 -rotate-2 px-2 py-0.5 font-mono text-[11px] tracking-wider uppercase">
+                                        <span className="bg-ink text-paper absolute top-3 left-3 px-2 py-0.5 text-xs font-semibold">
                                             {item.tag}
                                         </span>
                                     )}
                                 </div>
 
                                 <div className="p-4 text-left">
-                                    <h3 className="poster text-[2.1rem]">{item.titleLine1}</h3>
+                                    <h3 className="poster text-[1.9rem]">{item.titleLine1}</h3>
                                     {item.titleLine2 && (
-                                        <p className="text-brand mt-1.5 font-mono text-xs font-medium tracking-wider uppercase">{item.titleLine2}</p>
+                                        <p className="text-ink/60 mt-1 text-sm font-medium">{item.titleLine2}</p>
                                     )}
                                     {item.desc && <p className="text-ink/75 mt-2 min-h-[3.75rem] text-sm leading-snug">{item.desc}</p>}
                                     {item.ctaText && (
@@ -151,10 +143,9 @@ export function CoverFlowCarousel({
                                                     onCtaClick(item);
                                                 }
                                             }}
-                                            className={`group border-ink hover:text-brand mt-3 flex items-center justify-between border-t pt-3 text-sm font-semibold transition-[color,opacity] duration-500 ${isCenter ? '' : 'pointer-events-none opacity-0'}`}
+                                            className={`border-ink/15 hover:text-brand mt-3 flex items-center border-t pt-3 text-sm font-semibold transition-[color,opacity] duration-500 ${isCenter ? '' : 'pointer-events-none opacity-0'}`}
                                         >
                                             {item.ctaText}
-                                            <ArrowRight className="size-4 transition-transform duration-300 group-hover:translate-x-1" />
                                         </a>
                                     )}
                                 </div>
@@ -164,8 +155,8 @@ export function CoverFlowCarousel({
                 </div>
 
                 {total > 1 && (
-                    <div data-reveal className="mt-8 flex items-center gap-4 md:mt-10">
-                        <span className="font-mono text-sm tabular-nums">
+                    <div className="mt-8 flex items-center gap-4 md:mt-10">
+                        <span className="text-sm font-medium tabular-nums">
                             {String(currentIndex + 1).padStart(2, '0')} / {String(total).padStart(2, '0')}
                         </span>
                         {/* One segment per job; the current one fills up until the next card comes round. */}
@@ -182,7 +173,7 @@ export function CoverFlowCarousel({
                                         {idx === currentIndex && (
                                             <span
                                                 key={isHovered ? 'held' : 'running'}
-                                                className={`bg-brand absolute inset-0 origin-left ${autoplay && !isHovered ? 'animate-fill' : ''}`}
+                                                className={`bg-ink absolute inset-0 origin-left ${autoplay && !isHovered ? 'animate-fill' : ''}`}
                                                 style={{ animationDuration: `${autoplayDelay}ms` }}
                                             />
                                         )}

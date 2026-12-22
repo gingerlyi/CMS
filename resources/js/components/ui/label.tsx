@@ -4,7 +4,7 @@ import * as React from 'react';
 
 import { cn } from '@/lib/utils';
 
-const labelVariants = cva('font-mono text-[11px] font-medium leading-tight tracking-[0.1em] uppercase peer-disabled:cursor-not-allowed peer-disabled:opacity-70');
+const labelVariants = cva('text-sm font-medium leading-tight peer-disabled:cursor-not-allowed peer-disabled:opacity-70');
 
 const Label = React.forwardRef<
     React.ElementRef<typeof LabelPrimitive.Root>,

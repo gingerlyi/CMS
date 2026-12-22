@@ -11,7 +11,7 @@ export function AppSidebarHeader({ breadcrumbs = [] }: { breadcrumbs?: Breadcrum
                 <SidebarTrigger className="-ml-1" />
                 <Breadcrumbs breadcrumbs={breadcrumbs} />
             </div>
-            <time className="text-muted-foreground hidden font-mono text-xs sm:block">{today.format(new Date())}</time>
+            <time className="text-muted-foreground hidden text-xs font-medium sm:block">{today.format(new Date())}</time>
         </header>
     );
 }

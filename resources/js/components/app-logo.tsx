@@ -4,6 +4,7 @@ import { Wrench } from 'lucide-react';
 
 export default function AppLogo() {
     const { settings } = usePage<SharedData>().props;
+    const [first, ...rest] = settings.site_name.split(' ');
 
     return (
         <>
@@ -15,9 +16,10 @@ export default function AppLogo() {
                     <Wrench className="text-brand size-4" />
                 )}
             </span>
-            <div className="ml-1 grid flex-1 text-left leading-tight">
-                <span className="poster truncate text-[0.95rem] leading-none [text-wrap:nowrap] text-white">{settings.site_name}</span>
-                <span className="mt-0.5 truncate font-mono text-[10px] tracking-[0.12em] text-white/55 uppercase">Panel Admin</span>
+            {/* Stacked like the website's navbar, so the whole name fits. */}
+            <div className="logotype ml-1 grid min-w-0 flex-1 gap-0.5 text-left text-[0.8rem] whitespace-nowrap text-white">
+                <span className="truncate">{first}</span>
+                <span className="truncate">{rest.join(' ')}</span>
             </div>
         </>
     );

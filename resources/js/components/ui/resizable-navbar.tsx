@@ -5,10 +5,10 @@ import { Children, cloneElement, isValidElement, useEffect, useState, type Mouse
 // One timing for everything that changes together, so the bar moves as a single piece.
 export const navMotion = 'duration-[600ms] ease-[cubic-bezier(0.4,0,0.2,1)] motion-reduce:duration-0';
 const barShadow =
-    'after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:opacity-0 after:shadow-[0_16px_48px_rgb(14_16_19/0.18)] after:transition-opacity data-[compact=true]:after:opacity-100 after:duration-[600ms] after:ease-[cubic-bezier(0.4,0,0.2,1)]';
+    'shadow-[0_1px_2px_rgb(14_16_19/0.06)] after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:opacity-0 after:shadow-[0_12px_32px_-8px_rgb(14_16_19/0.25)] after:transition-opacity data-[compact=true]:after:opacity-100 after:duration-[600ms] after:ease-[cubic-bezier(0.4,0,0.2,1)]';
 const easeOut = [0.16, 1, 0.3, 1] as const;
 
-// Full width at the top of the page, a floating pill once scrolled. Children can style themselves for the pill with
+// Full width at the top of the page, a floating box once scrolled. Children can style themselves for the pill with
 // group-data-[compact=true]/nav:*.
 export function Navbar({ children, className }: { children: ReactNode; className?: string }) {
     const { scrollY } = useScroll();
@@ -36,10 +36,10 @@ export function NavBody({ children, className, visible }: { children: ReactNode;
         <nav
             data-compact={!!visible}
             className={cn(
-                'group/nav border-ink text-ink pointer-events-auto relative mx-auto hidden items-center justify-between gap-2 rounded-full border px-2.5 py-1.5 transition-[width,transform,background-color] will-change-[width] data-[compact=true]:backdrop-blur-md lg:flex',
+                'group/nav border-ink/10 text-ink pointer-events-auto relative mx-auto hidden items-center justify-between gap-4 rounded-md border py-2 pr-2 pl-3 transition-[width,transform,background-color] will-change-[width] data-[compact=true]:backdrop-blur-xl lg:flex',
                 navMotion,
                 barShadow,
-                visible ? 'bg-paper/85 w-[800px] translate-y-3' : 'bg-paper w-[min(100%,1400px)]',
+                visible ? 'w-[820px] translate-y-3 bg-white/80' : 'w-[min(100%,1400px)] bg-white/95',
                 className,
             )}
         >
@@ -62,23 +62,34 @@ export function NavItems({
     const [hovered, setHovered] = useState<number | null>(null);
 
     return (
-        <div onMouseLeave={() => setHovered(null)} className={cn('flex flex-1 shrink-0 items-center justify-center text-sm font-medium', className)}>
+        <div onMouseLeave={() => setHovered(null)} className={cn('flex flex-1 shrink-0 items-center justify-center text-[14px] font-medium', className)}>
             {items.map((item, idx) => (
                 <a
                     key={item.link}
                     href={item.link}
                     onMouseEnter={() => setHovered(idx)}
                     onClick={(e) => onItemClick?.(e, item.link)}
-                    className={cn('relative px-3.5 py-2 whitespace-nowrap transition-colors duration-300', active === item.link && 'text-brand')}
+                    className={cn(
+                        'text-ink/70 hover:text-ink relative px-3.5 py-2 whitespace-nowrap transition-colors duration-300',
+                        active === item.link && 'text-ink',
+                    )}
                 >
                     {hovered === idx && (
                         <motion.span
                             layoutId="nav-hover"
                             transition={{ type: 'spring', stiffness: 420, damping: 36 }}
-                            className="bg-ink/10 absolute inset-0 rounded-full"
+                            className="bg-ink/[0.06] absolute inset-0 rounded-sm"
                         />
                     )}
                     <span className="relative">{item.name}</span>
+                    {/* The section on screen: a small brand-coloured dot under its name. */}
+                    <span
+                        aria-hidden
+                        className={cn(
+                            'bg-brand absolute bottom-0.5 left-1/2 size-1 -translate-x-1/2 rounded-full transition-[opacity,transform] duration-300',
+                            active === item.link ? 'scale-100 opacity-100' : 'scale-0 opacity-0',
+                        )}
+                    />
                 </a>
             ))}
         </div>
@@ -90,10 +101,10 @@ export function MobileNav({ children, className, visible }: { children: ReactNod
         <nav
             data-compact={!!visible}
             className={cn(
-                'group/nav border-ink text-ink pointer-events-auto relative mx-auto rounded-full border py-1 pr-1 pl-1.5 transition-[width,transform,background-color] will-change-[width] data-[compact=true]:backdrop-blur-md lg:hidden',
+                'group/nav border-ink/10 text-ink pointer-events-auto relative mx-auto rounded-md border py-1 pr-1 pl-2 transition-[width,transform,background-color] will-change-[width] data-[compact=true]:backdrop-blur-xl lg:hidden',
                 navMotion,
                 barShadow,
-                visible ? 'bg-paper/85 w-[94%] translate-y-1.5' : 'bg-paper w-full',
+                visible ? 'w-[94%] translate-y-1.5 bg-white/80' : 'w-full bg-white/95',
                 className,
             )}
         >
@@ -135,7 +146,7 @@ export function MobileNavMenu({ children, className, isOpen, onClose }: { childr
                         initial={{ clipPath: 'circle(0% at calc(100% - 36px) 36px)' }}
                         animate={{ clipPath: 'circle(150% at calc(100% - 36px) 36px)', transition: { duration: 0.7, ease: easeOut } }}
                         exit={{ clipPath: 'circle(0% at calc(100% - 36px) 36px)', transition: { duration: 0.4, ease: [0.7, 0, 0.84, 0] } }}
-                        className={cn('bg-ink text-paper fixed inset-0 z-40 overflow-y-auto overscroll-contain motion-reduce:[clip-path:none!important] lg:hidden', className)}
+                        className={cn('bg-brand-2 text-paper fixed inset-0 z-40 overflow-y-auto overscroll-contain motion-reduce:[clip-path:none!important] lg:hidden', className)}
                     >
                         {children}
                     </motion.div>
@@ -164,10 +175,9 @@ export function MobileNavLink({
                 initial={{ y: '105%' }}
                 animate={{ y: 0 }}
                 transition={{ duration: 0.7, ease: easeOut, delay: 0.1 + index * 0.05 }}
-                className="flex items-baseline gap-3 py-2.5"
+                className="block py-2.5"
             >
-                <span className={cn('font-mono text-xs tabular-nums', active ? 'text-paper' : 'text-white/45')}>{String(index + 1).padStart(2, '0')}</span>
-                <span className={cn('poster text-[clamp(2.5rem,12.5vw,4rem)]', active && 'text-[color-mix(in_srgb,var(--brand)_55%,white)]')}>{children}</span>
+                <span className={cn('poster text-[clamp(2rem,10vw,3rem)]', active && 'text-[color-mix(in_srgb,var(--brand)_55%,white)]')}>{children}</span>
             </motion.span>
         </a>
     );
@@ -183,7 +193,7 @@ export function MobileNavToggle({ isOpen, onClick }: { isOpen: boolean; onClick:
             onClick={onClick}
             aria-expanded={isOpen}
             aria-label={isOpen ? 'Tutup menu' : 'Buka menu'}
-            className="hover:bg-ink/10 relative size-11 shrink-0 rounded-full transition-colors"
+            className="hover:bg-ink/[0.06] relative size-11 shrink-0 rounded-sm transition-colors"
         >
             <span aria-hidden className={cn(line, isOpen ? 'rotate-45' : '-translate-y-[4px]')} />
             <span aria-hidden className={cn(line, isOpen ? '-rotate-45' : 'translate-y-[4px]')} />

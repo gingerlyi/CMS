@@ -1,6 +1,6 @@
 import { type SiteSettings } from '@/types';
 import { Wrench } from 'lucide-react';
-import { Fragment, type CSSProperties, type ReactNode } from 'react';
+import { type CSSProperties } from 'react';
 
 // Hover for buttons and links: a solid block rises from the bottom edge. Add before:bg-* and hover:text-* per use.
 export const wipe =
@@ -26,16 +26,17 @@ export function Logo({ settings, className = 'size-10' }: { settings: SiteSettin
     );
 }
 
-// Two-tone like the logo: first word navy, the rest red.
+// Two-tone like the logo and stacked beside it: first word navy on top, the rest red underneath.
 export function Wordmark({ settings, nameClassName = '' }: { settings: SiteSettings; nameClassName?: string }) {
     const [first, ...rest] = settings.site_name.split(' ');
 
     return (
-        <span className="flex min-w-0 items-center gap-2 sm:gap-3">
+        <span className="flex min-w-0 items-center gap-2.5">
             <Logo settings={settings} className="size-9 shrink-0 sm:size-10" />
             <span className={`grid min-w-0 ${nameClassName}`}>
-                <span className="poster min-w-0 truncate py-0.5 text-nowrap! text-[min(1.3rem,5vw)] leading-none group-data-[compact=true]/nav:[text-overflow:clip] sm:text-[1.65rem]">
-                    <span className="text-brand-2">{first}</span> <span className="text-brand">{rest.join(' ')}</span>
+                <span className="logotype flex min-w-0 flex-col gap-0.5 py-0.5 pr-1 text-[0.95rem] whitespace-nowrap sm:text-[1.05rem]">
+                    <span className="text-brand-2 truncate group-data-[compact=true]/nav:[text-overflow:clip]">{first}</span>
+                    <span className="text-brand truncate group-data-[compact=true]/nav:[text-overflow:clip]">{rest.join(' ')}</span>
                 </span>
             </span>
         </span>
@@ -52,34 +53,3 @@ export const graphPaper: CSSProperties = {
     ].join(','),
     backgroundSize: '140px 140px, 140px 140px, 28px 28px, 28px 28px',
 };
-
-const tones = {
-    ink: 'bg-ink text-paper',
-    brand: 'bg-brand text-white',
-    paper: 'bg-paper text-ink',
-};
-
-// A strip of label-maker tape, the kind stuck on a device at the repair bench. Used for the small section labels.
-export function Tape({ children, tone = 'ink', className = '' }: { children: ReactNode; tone?: keyof typeof tones; className?: string }) {
-    return (
-        <span
-            data-tape
-            className={`${tones[tone]} ${className} inline-block -rotate-2 px-2.5 py-1 font-mono text-xs font-medium tracking-[0.14em] whitespace-nowrap uppercase shadow-[0_1px_2px_rgb(0_0_0/0.35)] sm:text-[13px]`}
-        >
-            {children}
-        </span>
-    );
-}
-
-// Each word in its own clipping box so it can rise into view (driven by the [data-word] tween in welcome.tsx).
-export function Words({ text }: { text: string }) {
-    return text.split(' ').map((word, i) => (
-        <Fragment key={i}>
-            <span className="-my-[0.05em] inline-block overflow-hidden py-[0.05em] align-bottom">
-                <span data-word className="inline-block">
-                    {word}
-                </span>
-            </span>{' '}
-        </Fragment>
-    ));
-}

@@ -29,20 +29,15 @@
             <meta name="twitter:card" content="summary_large_image">
             <script type="application/ld+json">@json($site->businessSchema())</script>
 
-            {{-- Everything the opening screen needs, fetched ahead of the JavaScript. --}}
-            <link rel="preload" as="font" type="font/woff2" href="/fonts/big-shoulders-display-900.woff2" crossorigin>
+            {{-- What the first screen needs, fetched ahead of the JavaScript. --}}
+            <link rel="preload" as="font" type="font/woff2" href="/fonts/saira-condensed-700.woff2" crossorigin>
             <link rel="preload" as="font" type="font/woff2" href="/fonts/ibm-plex-sans-400.woff2" crossorigin>
-            <link rel="preload" as="image" href="/images/peeps.png">
+            <link rel="preload" as="font" type="font/woff2" href="/fonts/saira-800-italic.woff2" crossorigin>
             @if ($site->logo_url)
                 <link rel="preload" as="image" href="{{ $site->logo_url }}" fetchpriority="high">
             @endif
-            {{-- The first paint matches the intro's opening frame, which takes over as soon as React mounts. --}}
-            <style>
-                #app:empty { position: fixed; inset: 0; background: #0e1013; }
-                @if ($site->logo_url)
-                    #app:empty::before { content: ''; position: absolute; top: 50%; left: 50%; width: 112px; height: 112px; transform: translate(-50%, -50%); background: #fff url('{{ $site->logo_url }}') center / 80px no-repeat; }
-                @endif
-            </style>
+            {{-- Dark like the hero until React mounts, so the page doesn't flash white first. --}}
+            <style>#app:empty { position: fixed; inset: 0; background: #0e1013; }</style>
         @endif
 
         @routes

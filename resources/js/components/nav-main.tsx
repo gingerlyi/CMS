@@ -6,7 +6,7 @@ export function NavMain({ items = [] }: { items: NavItem[] }) {
     const page = usePage<SharedData>();
     return (
         <SidebarGroup className="px-2 py-0">
-            <SidebarGroupLabel className="font-mono text-[10px] tracking-[0.14em] uppercase">Menu</SidebarGroupLabel>
+            <SidebarGroupLabel className="text-xs font-medium">Menu</SidebarGroupLabel>
             <SidebarMenu>
                 {items.map((item) => (
                     <SidebarMenuItem key={item.title}>
@@ -23,7 +23,7 @@ export function NavMain({ items = [] }: { items: NavItem[] }) {
                         </SidebarMenuButton>
                         {/* Orders still waiting, so they can be seen from any page. */}
                         {item.url === '/admin/orders' && page.props.newOrderCount > 0 && (
-                            <SidebarMenuBadge className="text-ink peer-hover/menu-button:text-ink peer-data-[active=true]/menu-button:text-ink rounded-none bg-white font-mono peer-data-[size=default]/menu-button:top-2.5">
+                            <SidebarMenuBadge className="text-ink peer-hover/menu-button:text-ink peer-data-[active=true]/menu-button:text-ink rounded-none bg-white peer-data-[size=default]/menu-button:top-2.5">
                                 {page.props.newOrderCount}
                             </SidebarMenuBadge>
                         )}

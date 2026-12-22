@@ -97,7 +97,7 @@ export default function Showcases({ showcases }: { showcases: Showcase[] }) {
             <div className="mx-auto w-full max-w-[1400px] p-4 md:p-8">
                 <Heading
                     title="Galeri Hasil"
-                    description="Foto hasil kerja untuk carousel 3D dan lorong foto di website. Foto tegak paling pas."
+                    description="Foto hasil kerja untuk carousel di website dan slide foto di hero. Foto tegak paling pas."
                     action={
                         <Button onClick={() => openForm(null)}>
                             <Plus /> Tambah hasil
@@ -122,25 +122,21 @@ export default function Showcases({ showcases }: { showcases: Showcase[] }) {
                                 ) : (
                                     <div className="text-muted-foreground grid size-full place-items-center text-sm">Belum ada foto</div>
                                 )}
-                                {s.tag && (
-                                    <span className="bg-ink text-paper absolute top-2 left-2 -rotate-2 px-1.5 py-0.5 font-mono text-[10px] tracking-wider uppercase">
-                                        {s.tag}
-                                    </span>
-                                )}
+                                {s.tag && <span className="bg-ink text-paper absolute top-2 left-2 px-1.5 py-0.5 text-xs font-medium">{s.tag}</span>}
                                 {!s.is_active && (
                                     <Badge variant="secondary" className="absolute top-2 right-2">
                                         Disembunyikan
                                     </Badge>
                                 )}
                                 {s.before_image_url && (
-                                    <span className="bg-paper text-ink absolute bottom-2 left-2 px-1.5 py-0.5 font-mono text-[10px] tracking-wider uppercase">
+                                    <span className="bg-paper text-ink absolute bottom-2 left-2 px-1.5 py-0.5 text-xs font-medium">
                                         Ada foto sebelum
                                     </span>
                                 )}
                             </div>
                             <div className="flex flex-1 flex-col p-3">
                                 <h3 className="poster text-[1.6rem]">{s.title}</h3>
-                                <p className="text-signal mt-1 font-mono text-[11px] font-medium tracking-wider uppercase">{s.subtitle}</p>
+                                <p className="text-signal mt-1 text-xs font-medium">{s.subtitle}</p>
                                 <div className="mt-auto flex justify-end pt-2">
                                     <Button variant="ghost" size="icon" onClick={() => openForm(s)} aria-label={`Edit ${s.title}`}>
                                         <Pencil />

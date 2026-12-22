@@ -21,9 +21,7 @@ const textareaClass =
 const sections = [
     ['identitas', 'Identitas & kontak'],
     ['hero', 'Hero'],
-    ['pita', 'Pita keluhan'],
     ['kenali', 'Kenali kami'],
-    ['lorong', 'Lorong foto 3D'],
     ['hasil', 'Hasil kerja'],
     ['sebelum-sesudah', 'Sebelum dan sesudah'],
     ['harga', 'Daftar harga'],
@@ -38,68 +36,42 @@ type SectionId = (typeof sections)[number][0];
 
 // Sections that are only texts. [key, label, multiline]
 const textSections: Partial<Record<SectionId, { description?: string; fields: [string, string, boolean?][] }>> = {
-    pita: {
-        description: 'Keluhan yang sering masuk, berjalan di bawah hero mengikuti scroll. Pisahkan dengan koma.',
-        fields: [['marquee', 'Isi pita', true]],
-    },
-    lorong: {
-        description: 'Foto diambil otomatis dari Galeri Hasil, gambar "Kenali kami", dan foto layanan.',
-        fields: [
-            ['tunnel_label', 'Label kecil'],
-            ['tunnel_title', 'Judul'],
-            ['tunnel_text', 'Keterangan', true],
-        ],
-    },
     hasil: {
         description: 'Isi kartunya diatur di menu Galeri Hasil.',
         fields: [
-            ['showcase_label', 'Label kecil'],
             ['showcase_title', 'Judul'],
             ['showcase_cta', 'Tulisan tombol di kartu'],
         ],
     },
     'sebelum-sesudah': {
         description: 'Muncul kalau ada hasil kerja di Galeri Hasil yang punya foto sebelum diservis.',
-        fields: [
-            ['compare_label', 'Label kecil'],
-            ['compare_title', 'Judul'],
-        ],
+        fields: [['compare_title', 'Judul']],
     },
     harga: {
         description: 'Baris harganya diatur di menu Layanan.',
         fields: [
-            ['services_label', 'Label kecil'],
             ['services_title', 'Judul'],
             ['services_text', 'Catatan di samping judul', true],
         ],
     },
     'cara-kerja': {
-        description: 'Status adalah tulisan kecil di pojok kanan atas yang berganti mengikuti garis sinyal.',
         fields: [
-            ['steps_label', 'Label kecil'],
             ['steps_title', 'Judul'],
             ['step1_title', 'Langkah 1: judul'],
             ['step1_text', 'Langkah 1: keterangan', true],
-            ['step1_status', 'Langkah 1: status'],
             ['step2_title', 'Langkah 2: judul'],
             ['step2_text', 'Langkah 2: keterangan', true],
-            ['step2_status', 'Langkah 2: status'],
             ['step3_title', 'Langkah 3: judul'],
             ['step3_text', 'Langkah 3: keterangan', true],
-            ['step3_status', 'Langkah 3: status'],
         ],
     },
     testimoni: {
         description: 'Isinya diatur di menu Testimoni. Bagian ini tersembunyi sampai ada isinya.',
-        fields: [
-            ['testimonials_label', 'Label kecil'],
-            ['testimonials_title', 'Judul'],
-        ],
+        fields: [['testimonials_title', 'Judul']],
     },
     'cek-nota': {
         description: 'Halaman tempat pelanggan melihat status servisnya, di alamat /cek.',
         fields: [
-            ['track_label', 'Label kecil'],
             ['track_title', 'Judul'],
             ['track_text', 'Keterangan', true],
             ['track_baru', 'Pesan saat status Baru', true],
@@ -118,7 +90,6 @@ const textSections: Partial<Record<SectionId, { description?: string; fields: [s
     },
     pesan: {
         fields: [
-            ['order_label', 'Label kecil'],
             ['order_title', 'Judul'],
             ['order_text', 'Keterangan', true],
             ['order_ticket', 'Judul nota'],
@@ -143,8 +114,7 @@ function Group({ id, description, children }: { id: SectionId; description?: str
 
     return (
         <section id={id} className="bg-card scroll-mt-16 border">
-            <header className="flex items-baseline gap-3 border-b px-4 py-3 md:px-5">
-                <span className="text-muted-foreground font-mono text-xs tabular-nums">{String(index + 1).padStart(2, '0')}</span>
+            <header className="border-b px-4 py-3 md:px-5">
                 <div className="min-w-0">
                     <h2 className="poster text-[1.75rem]">{sections[index][1]}</h2>
                     {description && <p className="text-muted-foreground mt-1 text-sm leading-snug">{description}</p>}
@@ -261,7 +231,7 @@ export default function SiteSettings() {
                                             <Input
                                                 value={data[key]}
                                                 onChange={(e) => setData(key, e.target.value)}
-                                                className="font-mono"
+                                                className=""
                                                 aria-label={key === 'primary_color' ? 'Kode warna utama' : 'Kode warna kedua'}
                                             />
                                         </div>
@@ -287,20 +257,16 @@ export default function SiteSettings() {
                             </div>
                             <div className="grid gap-4 sm:grid-cols-2">
                                 {contentField('hero_order', 'Tombol pesan')}
-                                {contentField('hero_more', 'Tombol yang membuat kerumunan menoleh')}
+                                {contentField('hero_more', 'Tombol ke bagian berikutnya')}
                             </div>
-                            {contentField('hero_price', 'Tulisan stiker harga (angkanya otomatis)')}
                         </Group>
-
-                        {textSection('pita')}
 
                         <Group
                             id="kenali"
-                            description="Kalimat yang menyala per kata saat digulir, lalu gambar yang berdiri dan berubah berwarna. Gambar lebar paling pas."
+                            description="Kalimat besar di bawah hero, lalu foto bengkel dengan keterangannya. Foto lebar paling pas; foto ini juga ikut tampil di slide hero."
                         >
-                            {contentField('scroll_label', 'Label kecil')}
                             {contentField('about_text', 'Kalimat besar', true)}
-                            {contentField('scroll_title', 'Judul di atas gambar')}
+                            {contentField('scroll_title', 'Keterangan di bawah gambar')}
                             <div className="grid gap-2">
                                 <Label htmlFor="scroll_image">Gambar</Label>
                                 <img src={scrollPreview} alt="" className="aspect-video w-full border object-cover" />
@@ -314,7 +280,6 @@ export default function SiteSettings() {
                             </div>
                         </Group>
 
-                        {textSection('lorong')}
                         {textSection('hasil')}
                         {textSection('sebelum-sesudah')}
                         {textSection('harga')}
@@ -333,7 +298,7 @@ export default function SiteSettings() {
                                     value={data.coords}
                                     onChange={(e) => setData('coords', coordsFromText(e.target.value))}
                                     placeholder="-6.1753924, 106.8271528"
-                                    className="font-mono"
+                                    className=""
                                 />
                                 <p className="text-muted-foreground text-xs leading-snug">
                                     Cara 1: di Google Maps klik kanan titik bengkel, klik angka koordinat paling atas, lalu tempel di sini. Cara 2:
@@ -366,7 +331,7 @@ export default function SiteSettings() {
                             </div>
                             {validCoords ? (
                                 <div className="grid gap-2">
-                                    <span className="text-muted-foreground font-mono text-[11px] tracking-[0.1em] uppercase">Pratinjau peta</span>
+                                    <span className="text-muted-foreground text-xs font-medium">Pratinjau peta</span>
                                     <iframe
                                         title="Pratinjau lokasi"
                                         src={`https://maps.google.com/maps?q=${lat},${lng}&z=${data.content.map_zoom}&output=embed`}
@@ -377,7 +342,6 @@ export default function SiteSettings() {
                             ) : (
                                 data.coords.trim() && <p className="text-destructive text-xs">Format belum benar. Contoh: -6.1753924, 106.8271528</p>
                             )}
-                            {contentField('location_label', 'Label kecil')}
                             {contentField('location_title', 'Judul')}
                             {contentField('location_text', 'Keterangan', true)}
                         </Group>
@@ -399,13 +363,13 @@ export default function SiteSettings() {
                                 leave="transition ease-in-out"
                                 leaveTo="opacity-0"
                             >
-                                <p className="font-mono text-xs">Tersimpan</p>
+                                <p className="text-xs font-medium">Tersimpan</p>
                             </Transition>
                             {Object.keys(errors).length > 0 && <p className="text-destructive text-xs leading-tight">Ada isian yang belum benar.</p>}
                         </div>
 
                         <nav aria-label="Bagian formulir" className="bg-card hidden divide-y border lg:block">
-                            {sections.map(([id, title], i) => (
+                            {sections.map(([id, title]) => (
                                 <a
                                     key={id}
                                     href={`#${id}`}
@@ -415,7 +379,6 @@ export default function SiteSettings() {
                                     }}
                                     className="hover:bg-accent flex items-baseline gap-2.5 px-3 py-1.5 text-[13px] transition-colors"
                                 >
-                                    <span className="text-muted-foreground font-mono text-[11px] tabular-nums">{String(i + 1).padStart(2, '0')}</span>
                                     {title}
                                 </a>
                             ))}
@@ -423,7 +386,7 @@ export default function SiteSettings() {
 
                         {/* Stays true to the real hero as the fields change. */}
                         <div className="hidden lg:block">
-                            <span className="text-muted-foreground font-mono text-[11px] tracking-[0.1em] uppercase">Pratinjau hero</span>
+                            <span className="text-muted-foreground text-xs font-medium">Pratinjau hero</span>
                             <div className="mt-2 overflow-hidden border text-white" style={{ background: data.primary_color }}>
                                 <div className="bg-paper border-ink flex items-center gap-2 border-b px-2.5 py-1.5">
                                     <span className="size-7 shrink-0">

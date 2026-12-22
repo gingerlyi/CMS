@@ -85,10 +85,7 @@ export default function Services({ services }: { services: Service[] }) {
                 />
 
                 <ul>
-                    <li
-                        className={`${columns} text-muted-foreground hidden gap-x-4 border-b py-2 font-mono text-[11px] tracking-[0.12em] uppercase md:grid`}
-                        aria-hidden
-                    >
+                    <li className={`${columns} text-muted-foreground hidden gap-x-4 border-b py-2 text-xs font-medium md:grid`} aria-hidden>
                         <span />
                         <span>Layanan</span>
                         <span>Kategori</span>
@@ -110,13 +107,13 @@ export default function Services({ services }: { services: Service[] }) {
                                 <p className="poster text-[1.9rem]">{s.name}</p>
                                 {s.description && <p className="text-muted-foreground mt-1 hidden truncate text-[13px] md:block">{s.description}</p>}
                                 {/* Phones have no room for the columns below. */}
-                                <p className="text-muted-foreground mt-1 font-mono text-xs md:hidden">
+                                <p className="text-muted-foreground mt-1 text-xs font-medium md:hidden">
                                     {price(s.price_from)}
                                     {s.is_active ? '' : ' · disembunyikan'}
                                 </p>
                             </div>
                             <span className="hidden text-sm md:block">{s.category}</span>
-                            <span className="hidden font-mono text-sm md:block">{price(s.price_from)}</span>
+                            <span className="hidden text-sm md:block">{price(s.price_from)}</span>
                             <span className="hidden md:block">
                                 <Badge variant={s.is_active ? 'default' : 'secondary'}>{s.is_active ? 'Tampil' : 'Disembunyikan'}</Badge>
                             </span>

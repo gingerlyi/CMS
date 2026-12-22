@@ -1,9 +1,7 @@
 import { CoverFlowCarousel } from '@/components/ui/3-d-coverflow-carousel';
 import { BeforeAfter } from '@/components/ui/before-after';
-import { ContainerScroll } from '@/components/ui/container-scroll-animation';
 import { DottedGlobe, type GlobeHandle } from '@/components/ui/dotted-globe';
-import { PerspectiveTunnel, type TunnelImage } from '@/components/ui/perspective-tunnel-hero';
-import { field, fieldLabel, Logo, Tape, tornEdge, wipe, Wordmark, Words } from '@/components/ui/poster-type';
+import { field, fieldLabel, Logo, tornEdge, wipe, Wordmark } from '@/components/ui/poster-type';
 import {
     MobileNav,
     MobileNavHeader,
@@ -15,8 +13,7 @@ import {
     NavItems,
     navMotion,
 } from '@/components/ui/resizable-navbar';
-import { SignalSteps } from '@/components/ui/signal-steps';
-import { CrowdCanvas, type CrowdHandle } from '@/components/ui/skiper39';
+import { Steps } from '@/components/ui/steps';
 import { rupiah, scrollMotion } from '@/lib/utils';
 import { type Service, type SharedData, type Showcase, type SiteSettings, type Testimonial } from '@/types';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
@@ -24,9 +21,6 @@ import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import {
     AirVent,
-    ArrowDown,
-    ArrowRight,
-    ArrowUpRight,
     CheckCircle2,
     ClipboardList,
     ExternalLink,
@@ -111,7 +105,7 @@ function SiteNav({ settings }: { settings: SiteSettings }) {
         { name: 'Cek Nota', link: '/cek' },
         ...(auth.user ? [{ name: 'Dashboard', link: '/dashboard' }] : []),
     ];
-    const pill = `${wipe} bg-brand before:bg-ink items-center gap-2 rounded-full font-semibold whitespace-nowrap text-white`;
+    const pill = `${wipe} bg-brand before:bg-ink items-center rounded-sm font-semibold whitespace-nowrap text-white`;
     const closeMenu = useCallback(() => setMenuOpen(false), []);
 
     const follow = (e: MouseEvent<HTMLAnchorElement>, link: string) => {
@@ -132,7 +126,7 @@ function SiteNav({ settings }: { settings: SiteSettings }) {
         return () => observer.disconnect();
     }, []);
 
-    // The name makes way once the bar shrinks into a pill; the logo stays. Grid tracks animate from the real width, so it moves in step with the bar.
+    // The name makes way once the bar shrinks; the logo stays. Grid tracks animate from the real width, so it moves in step with the bar.
     const wordmark = (
         <Wordmark
             settings={settings}
@@ -144,12 +138,12 @@ function SiteNav({ settings }: { settings: SiteSettings }) {
         <>
             <Navbar>
                 <NavBody>
-                    <SectionLink to="/" className="min-w-0 rounded-full pr-2">
+                    <SectionLink to="/" className="min-w-0 rounded-sm pr-2">
                         {wordmark}
                     </SectionLink>
                     <NavItems items={items} active={active} onItemClick={follow} />
                     <a href="/pesan" onClick={(e) => follow(e, '/pesan')} className={`${pill} flex shrink-0 px-5 py-2.5 text-sm`}>
-                        Pesan <ArrowUpRight className="size-4" />
+                        Pesan
                     </a>
                 </NavBody>
 
@@ -196,12 +190,12 @@ function SiteNav({ settings }: { settings: SiteSettings }) {
                         <a
                             href="/pesan"
                             onClick={(e) => follow(e, '/pesan')}
-                            className={`${pill} before:bg-paper hover:text-ink flex justify-between px-6 py-4`}
+                            className={`${pill} before:bg-paper hover:text-ink flex justify-center px-6 py-4`}
                         >
-                            Pesan servis <ArrowRight className="size-5" />
+                            Pesan servis
                         </a>
                         {(settings.whatsapp || settings.address) && (
-                            <div className="mt-4 space-y-1.5 font-mono text-xs leading-snug text-white/60">
+                            <div className="mt-4 space-y-1.5 text-sm leading-snug text-white/60">
                                 {settings.whatsapp && (
                                     <a
                                         href={`https://wa.me/${settings.whatsapp}`}
@@ -226,177 +220,110 @@ function SiteNav({ settings }: { settings: SiteSettings }) {
     );
 }
 
-function Hero({ settings, cheapest, slides }: { settings: SiteSettings; cheapest: number | null; slides: { src: string; title: string }[] }) {
+function Hero({ settings, slides }: { settings: SiteSettings; slides: { src: string; title: string }[] }) {
     const c = settings.content;
     const [slide, setSlide] = useState(0);
 
     useEffect(() => {
         if (slides.length < 2) return;
-        const timer = window.setInterval(() => setSlide((current) => (current + 1) % slides.length), 5000);
+        const timer = window.setInterval(() => setSlide((current) => (current + 1) % slides.length), 6000);
         return () => window.clearInterval(timer);
     }, [slides.length]);
-    const crowd = useRef<CrowdHandle>(null);
     // One sentence per line, so the title breaks where a person would break it.
     const lines = settings.hero_title.match(/[^.?!]+[.?!]*/g)?.map((line) => line.trim()) ?? [settings.hero_title];
-    const longest = Math.max(...lines.map((line) => line.length));
-    const centerOf = (el: HTMLElement) => {
-        const r = el.getBoundingClientRect();
-        return r.left + r.width / 2;
-    };
-
-    // Click (or tap on touch screens, which have no hover): crowd turns to the button and jumps, then we scroll.
-    const readMore = (e: MouseEvent<HTMLButtonElement>) => {
-        crowd.current?.face(e.clientX || centerOf(e.currentTarget));
-        crowd.current?.jump();
-        setTimeout(() => goToSection('/tentang'), 700);
-        setTimeout(() => crowd.current?.face(null), 2000);
-    };
 
     return (
         // Stays pinned while the next sections slide over it. Skipped on very short screens, where it wouldn't fit.
         <section
             id="top"
-            className="bg-brand relative isolate flex h-[100svh] min-h-[560px] flex-col overflow-hidden text-white [@media(min-height:560px)]:sticky [@media(min-height:560px)]:top-0"
+            className="bg-brand-2 relative isolate flex h-[100svh] min-h-[560px] flex-col overflow-hidden text-white [@media(min-height:560px)]:sticky [@media(min-height:560px)]:top-0"
         >
             {slides.length > 0 && (
-                <div className="pointer-events-none absolute inset-0 z-0">
+                <div data-hero-photo className="pointer-events-none absolute inset-0 -z-10">
                     {slides.map((image, i) => (
                         <img
                             key={image.src}
                             src={image.src}
-                            alt={image.title}
-                            className={`absolute inset-0 size-full object-cover transition-opacity duration-1000 ${i === slide ? 'opacity-45' : 'opacity-0'}`}
+                            alt=""
+                            className={`absolute inset-0 size-full object-cover transition-opacity duration-[1500ms] ${i === slide ? 'opacity-100' : 'opacity-0'}`}
                         />
                     ))}
-                    <div className="absolute inset-0 bg-black/45" />
+                    {/* Darkest behind the centred text so it reads on any photo; the edges let the work show through. */}
+                    <div className="bg-brand-2/75 absolute inset-0" />
+                    <div className="absolute inset-0 bg-[radial-gradient(60%_55%_at_50%_50%,var(--brand-2),transparent)] opacity-80" />
+                    <div className="from-brand-2 absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t to-transparent" />
                 </div>
             )}
-            <div data-hero-dim aria-hidden className="bg-ink pointer-events-none absolute inset-0 z-20 opacity-0" />
+            <div data-hero-dim aria-hidden className="bg-brand-2 pointer-events-none absolute inset-0 z-20 opacity-0" />
 
-            <div data-hero className="relative z-10 px-4 pt-20 sm:px-8 sm:pt-24">
-                {/* Sized to fit the longest sentence on one line, so a longer title from the admin shrinks instead of pushing the crowd off the screen. */}
-                <div className="flex flex-wrap items-end" style={{ fontSize: `min(9.5vw, ${38 / lines.length}svh, max(22px, ${209 / longest}vw))` }}>
-                    <h1 className="poster contents">
+            <div
+                data-hero
+                className="relative z-10 mx-auto flex w-full max-w-[1400px] flex-1 flex-col items-center justify-center px-5 pt-24 pb-14 text-center sm:px-8 lg:px-12"
+            >
+                <div className="flex max-w-5xl flex-col items-center">
+                    <h1 className="poster text-[clamp(2.6rem,6.4vw,6rem)] leading-[0.92]">
                         {lines.map((line, i) => (
-                            <span
-                                key={i}
-                                className={`block max-w-full overflow-hidden pt-[0.04em] ${i === lines.length - 1 ? 'pb-[0.2em]' : 'w-full'}`}
-                            >
-                                <span data-hero-line className="relative inline-block">
+                            <span key={i} className="block overflow-hidden pt-[0.04em]">
+                                <span data-hero-line className="inline-block">
                                     {line}
-                                    {i === lines.length - 1 && (
-                                        // A marker stroke under the last line, drawn by hand like the crowd below it.
-                                        <svg
-                                            data-scribble
-                                            aria-hidden
-                                            viewBox="0 0 600 24"
-                                            preserveAspectRatio="none"
-                                            fill="none"
-                                            className="absolute inset-x-0 -bottom-[0.17em] h-[0.16em] w-full"
-                                        >
-                                            <path
-                                                d="M3 15C70 6 128 19 205 11S338 4 412 12 548 20 597 7"
-                                                stroke="currentColor"
-                                                strokeLinecap="round"
-                                                vectorEffect="non-scaling-stroke"
-                                                className="[stroke-width:clamp(3px,0.55vw,8px)]"
-                                            />
-                                        </svg>
-                                    )}
                                 </span>
                             </span>
                         ))}
                     </h1>
-                    {cheapest !== null && (
-                        // A price sticker slapped onto the poster, from the cheapest active service: beside the last line, or below it if there's no room.
-                        <p data-sticker className="bg-ink mb-[0.05em] ml-auto rotate-3 px-[0.14em] py-[0.08em] text-right">
-                            <span className="block font-mono text-[length:max(9px,0.09em)] leading-tight tracking-[0.12em] text-white/70 uppercase">
-                                {c.hero_price}
-                            </span>
-                            <span className="poster block text-[length:max(18px,0.36em)] leading-none">{rupiah.format(cheapest)}</span>
+
+                    {settings.hero_subtitle && (
+                        <p data-hero-meta-item className="mt-6 max-w-[54ch] text-base leading-relaxed text-white/70 sm:text-lg">
+                            {settings.hero_subtitle}
                         </p>
                     )}
-                </div>
 
-                <div data-hero-meta className="mt-3 grid gap-4 sm:mt-5 md:grid-cols-12 md:items-end">
-                    {settings.hero_subtitle && (
-                        <p className="max-w-[48ch] text-[15px] leading-snug sm:text-lg md:col-span-5 xl:col-span-6">{settings.hero_subtitle}</p>
-                    )}
-                    <div className="flex flex-wrap gap-2 md:col-span-7 md:justify-end xl:col-span-6">
+                    <div data-hero-meta-item className="mt-9 flex flex-wrap justify-center gap-3">
                         <SectionLink
                             to="/pesan"
-                            className={`${wipe} text-brand before:bg-ink inline-flex items-center gap-3 bg-white px-4 py-3 text-sm font-semibold whitespace-nowrap hover:text-white sm:px-7 sm:py-4 sm:text-base`}
+                            className={`${wipe} bg-brand hover:text-ink inline-flex items-center rounded-sm px-7 py-3.5 text-[15px] font-semibold whitespace-nowrap text-white before:bg-white`}
                         >
-                            {c.hero_order} <ArrowRight className="size-4" />
+                            {c.hero_order}
                         </SectionLink>
-                        <button
-                            type="button"
-                            onMouseMove={(e) => crowd.current?.face(e.clientX)}
-                            onMouseLeave={() => crowd.current?.face(null)}
-                            onFocus={(e) => crowd.current?.face(centerOf(e.currentTarget))}
-                            onBlur={() => crowd.current?.face(null)}
-                            onClick={readMore}
-                            className={`${wipe} hover:text-brand inline-flex items-center gap-3 border border-white px-4 py-3 text-sm font-semibold whitespace-nowrap before:bg-white sm:px-7 sm:py-4 sm:text-base`}
+                        <SectionLink
+                            to="/tentang"
+                            className="inline-flex items-center rounded-sm border border-white/30 px-7 py-3.5 text-[15px] font-semibold whitespace-nowrap transition-colors duration-300 hover:border-white hover:bg-white/10"
                         >
-                            {c.hero_more} <ArrowDown className="size-4" />
-                        </button>
+                            {c.hero_more}
+                        </SectionLink>
                     </div>
                 </div>
             </div>
 
-            {/* Crowd sits below the text and is scaled to fit this area, so it never covers the copy. */}
-            <div data-crowd className="relative mt-2 min-h-[200px] w-full flex-1">
-                <CrowdCanvas ref={crowd} src="/images/peeps.png" className="pointer-events-none absolute inset-0 size-full" />
-            </div>
+            {slides.length > 1 && (
+                // What the photo behind shows, and where the slideshow is.
+                <div data-hero-meta-item className="relative z-10 flex flex-col items-center gap-2.5 px-5 pb-7">
+                    <div className="flex gap-1.5" aria-hidden>
+                        {slides.map((image, i) => (
+                            <span
+                                key={image.src}
+                                className={`h-0.5 rounded-full transition-all duration-500 ${i === slide ? 'w-8 bg-white' : 'w-3 bg-white/30'}`}
+                            />
+                        ))}
+                    </div>
+                    <p className="truncate text-xs text-white/55">{slides[slide].title}</p>
+                </div>
+            )}
         </section>
     );
 }
 
-// The complaints people actually come in with. Runs with the scroll: faster the harder you scroll, backwards on the way up.
-function Marquee({ items }: { items: string[] }) {
+// What the shop is about, then the bench itself.
+function About({ text, title, image }: { text: string; title: string; image: string }) {
     return (
-        <div data-marquee className="bg-ink text-paper relative overflow-hidden py-2.5 sm:py-4">
-            <div data-marquee-track className="poster flex w-max text-[clamp(2.25rem,6vw,5.5rem)] whitespace-nowrap will-change-transform">
-                {[0, 1, 2, 3].map((copy) => (
-                    <div key={copy} aria-hidden={copy > 0} className="flex">
-                        {items.map((item, i) => (
-                            <span key={i} className="flex items-center">
-                                {item}
-                                <span className="mx-[0.35em] text-[color-mix(in_srgb,var(--brand)_65%,white)]">/</span>
-                            </span>
-                        ))}
-                    </div>
-                ))}
-            </div>
-        </div>
-    );
-}
-
-function Statement({ label, text }: { label: string; text: string }) {
-    // The last sentence is the point, so it gets the brand colour.
-    const sentences = text.match(/[^.?!]+[.?!]*/g) ?? [text];
-
-    return (
-        <section id="tentang" className="bg-paper text-ink relative flex min-h-[85svh] scroll-mt-0 items-center px-4 py-20 sm:px-8 md:py-32">
-            <div className="mx-auto grid w-full max-w-[1400px] gap-6 md:grid-cols-12">
-                <div className="md:col-span-2 md:pt-3">
-                    <Tape>{label}</Tape>
-                </div>
-                {/* Lights up word by word as it scrolls through the screen. */}
-                <p data-lit className="text-[clamp(1.85rem,4.7vw,4.6rem)] leading-[1.07] font-medium tracking-[-0.025em] md:col-span-10">
-                    {sentences.map((sentence, s) => (
-                        <span key={s} className={s > 0 && s === sentences.length - 1 ? 'text-brand' : ''}>
-                            {sentence
-                                .trim()
-                                .split(' ')
-                                .map((word, i) => (
-                                    <span key={i} data-lit-word>
-                                        {word}{' '}
-                                    </span>
-                                ))}
-                        </span>
-                    ))}
-                </p>
+        <section id="tentang" className="bg-paper text-ink relative scroll-mt-0 px-4 py-20 sm:px-8 md:py-32">
+            <div className="mx-auto max-w-[1400px]">
+                <p className="max-w-[32ch] text-[clamp(1.75rem,3.6vw,3.25rem)] leading-[1.12] font-medium tracking-[-0.02em] text-balance">{text}</p>
+                {image && (
+                    <figure className="mt-12 md:mt-20">
+                        <img src={image} alt={title} loading="lazy" className="aspect-[4/3] w-full object-cover sm:aspect-[21/9]" />
+                        <figcaption className="poster mt-4 text-[clamp(1.5rem,2.6vw,2.25rem)]">{title}</figcaption>
+                    </figure>
+                )}
             </div>
         </section>
     );
@@ -439,24 +366,19 @@ function PriceList({ settings, services, onOrder }: { settings: SiteSettings; se
     return (
         <section id="layanan" className="bg-brand-2 relative scroll-mt-0 px-4 py-20 text-white sm:px-8 md:py-28">
             <div className="mx-auto max-w-[1400px]">
-                <Tape tone="paper">{c.services_label}</Tape>
-                <div className="mt-3 grid gap-5 md:grid-cols-12 md:items-end">
-                    <h2 data-drift className="poster text-[clamp(3rem,9vw,9.5rem)] md:col-span-9">
-                        <Words text={c.services_title} />
-                    </h2>
-                    <p data-reveal className="max-w-[34ch] text-[15px] leading-snug text-white/75 md:col-span-3 md:pb-2">
-                        {c.services_text}
-                    </p>
+                <div className="grid gap-5 md:grid-cols-12 md:items-end">
+                    <h2 className="poster text-[clamp(2.5rem,5.5vw,5rem)] md:col-span-8">{c.services_title}</h2>
+                    <p className="max-w-[40ch] text-[15px] leading-snug text-white/75 md:col-span-4 md:pb-2">{c.services_text}</p>
                 </div>
 
-                <div data-reveal className="-mx-4 mt-8 flex gap-x-6 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:px-0 md:mt-12">
+                <div className="-mx-4 mt-8 flex gap-x-6 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:px-0 md:mt-12">
                     {categories.map((name) => (
                         <button
                             key={name}
                             type="button"
                             aria-pressed={name === category}
                             onClick={() => pick(name)}
-                            className={`shrink-0 border-b-2 pb-1.5 font-mono text-[13px] tracking-wider uppercase transition-colors ${name === category ? 'border-white text-white' : 'border-transparent text-white/55 hover:text-white'}`}
+                            className={`shrink-0 border-b-2 pb-1.5 text-[15px] font-medium transition-colors ${name === category ? 'border-white text-white' : 'border-transparent text-white/55 hover:text-white'}`}
                         >
                             {name}
                         </button>
@@ -475,34 +397,25 @@ function PriceList({ settings, services, onOrder }: { settings: SiteSettings; se
                 >
                     {shown.map((service) => (
                         <li key={service.id} className="relative">
-                            <span data-rule aria-hidden className="absolute inset-x-0 top-0 h-px origin-left bg-white/30" />
+                            <span aria-hidden className="absolute inset-x-0 top-0 h-px bg-white/30" />
                             <button
                                 type="button"
-                                data-reveal
                                 onMouseEnter={() => setHovered(service.id)}
                                 onClick={() => onOrder(service.id)}
                                 className="group before:bg-brand relative isolate grid w-full grid-cols-[1fr_auto] items-end gap-x-4 gap-y-1.5 py-5 text-left before:absolute before:-inset-x-4 before:inset-y-0 before:-z-10 before:origin-bottom before:scale-y-0 before:transition-transform before:duration-300 before:ease-[cubic-bezier(0.16,1,0.3,1)] hover:before:scale-y-100 sm:before:-inset-x-8 md:grid-cols-12 md:items-center md:gap-x-6 md:py-6"
                             >
-                                <span
-                                    className={`poster text-[clamp(2.1rem,5.2vw,4.75rem)] transition-transform duration-500 ${snap} group-hover:translate-x-2 md:col-span-5`}
-                                >
-                                    {service.name}
-                                </span>
-                                <span className="text-[14px] leading-snug text-white/70 transition-colors group-hover:text-white max-md:order-3 max-md:col-span-2 md:col-span-4 md:text-[15px]">
+                                <span className="text-[clamp(1.3rem,2.2vw,1.75rem)] leading-tight font-semibold md:col-span-4">{service.name}</span>
+                                <span className="text-[14px] leading-snug text-white/70 transition-colors group-hover:text-white max-md:order-3 max-md:col-span-2 md:col-span-5 md:text-[15px]">
                                     {service.description}
                                 </span>
-                                <span className="text-right font-mono max-md:order-2 md:col-span-2">
-                                    {service.price_from > 0 && (
-                                        <span className="block text-[10px] tracking-[0.12em] text-white/60 uppercase group-hover:text-white/80">
-                                            Mulai
-                                        </span>
-                                    )}
-                                    <span className="block text-sm font-medium whitespace-nowrap sm:text-base">
+                                <span className="text-right tabular-nums max-md:order-2 md:col-span-2">
+                                    {service.price_from > 0 && <span className="block text-xs text-white/60 group-hover:text-white/80">Mulai</span>}
+                                    <span className="block text-base font-semibold whitespace-nowrap sm:text-lg">
                                         {service.price_from > 0 ? rupiah.format(service.price_from) : 'Tanya harga'}
                                     </span>
                                 </span>
-                                <span className="hidden justify-end md:flex">
-                                    <ArrowUpRight className={`size-7 transition-transform duration-500 ${snap} group-hover:rotate-45`} />
+                                <span className="hidden justify-end text-sm font-semibold opacity-0 transition-opacity group-hover:opacity-100 md:flex">
+                                    Pesan
                                 </span>
                             </button>
                         </li>
@@ -532,19 +445,16 @@ function PriceList({ settings, services, onOrder }: { settings: SiteSettings; se
 }
 
 // Customers' words as slips pinned up in the shop. Hidden until the admin has real ones to show.
-function Testimonials({ label, title, items }: { label: string; title: string; items: Testimonial[] }) {
+function Testimonials({ title, items }: { title: string; items: Testimonial[] }) {
     if (items.length === 0) return null;
 
     return (
         <section id="testimoni" className="bg-brand-2 relative scroll-mt-0 px-4 py-20 text-white sm:px-8 md:py-28">
             <div className="mx-auto max-w-[1400px]">
-                <Tape tone="paper">{label}</Tape>
-                <h2 data-drift className="poster mt-3 text-[clamp(3rem,8vw,8.5rem)]">
-                    <Words text={title} />
-                </h2>
+                <h2 className="poster text-[clamp(2.5rem,5.5vw,5rem)]">{title}</h2>
                 <ul className="mt-10 columns-1 gap-5 md:mt-14 md:columns-2 xl:columns-3">
                     {items.map((t, i) => (
-                        <li key={t.id} data-reveal className="mb-5 break-inside-avoid">
+                        <li key={t.id} className="mb-5 break-inside-avoid">
                             <figure
                                 className={`bg-paper text-ink px-5 pt-6 pb-10 sm:px-7 ${i % 2 ? 'rotate-[0.6deg]' : '-rotate-[0.6deg]'}`}
                                 style={tornEdge}
@@ -552,9 +462,7 @@ function Testimonials({ label, title, items }: { label: string; title: string; i
                                 <blockquote className="text-lg leading-snug font-medium [overflow-wrap:anywhere] sm:text-xl">{t.quote}</blockquote>
                                 <figcaption className="border-ink/40 mt-5 border-t border-dashed pt-3 [overflow-wrap:anywhere]">
                                     <span className="poster block text-[1.6rem]">{t.name}</span>
-                                    {t.device && (
-                                        <span className="text-ink/60 mt-1 block font-mono text-xs tracking-wider uppercase">{t.device}</span>
-                                    )}
+                                    {t.device && <span className="text-ink/60 mt-1 block text-sm">{t.device}</span>}
                                 </figcaption>
                             </figure>
                         </li>
@@ -606,20 +514,14 @@ function LocationSection({ settings, lat, lng }: { settings: SiteSettings; lat: 
     }, [showMap]);
 
     return (
-        <section
-            id="lokasi"
-            className="relative flex min-h-[100svh] scroll-mt-0 items-center overflow-hidden bg-black px-4 py-20 text-white sm:px-8 md:py-28"
-        >
+        <section id="lokasi" className="bg-brand-2 relative scroll-mt-0 overflow-hidden px-4 py-20 text-white sm:px-8 md:py-28">
             <div className="relative mx-auto grid w-full max-w-[1400px] items-center gap-10 lg:grid-cols-[1fr_1.1fr]">
                 <div>
-                    <Tape tone="brand">{c.location_label}</Tape>
-                    <h2 data-drift className="poster mt-3 text-[clamp(3.25rem,9vw,9.5rem)]">
-                        <Words text={c.location_title} />
-                    </h2>
-                    <div data-reveal>
+                    <h2 className="poster text-[clamp(2.5rem,5.5vw,5rem)]">{c.location_title}</h2>
+                    <div>
                         <p className="mt-5 max-w-[42ch] text-base leading-snug text-white/75 sm:text-lg">{c.location_text}</p>
                         {settings.address && (
-                            <p className="mt-6 flex items-start gap-3 border-t border-white/25 pt-4 font-mono text-sm">
+                            <p className="mt-6 flex items-start gap-3 border-t border-white/25 pt-4 text-[15px]">
                                 <MapPin className="mt-0.5 size-4 shrink-0" /> {settings.address}
                             </p>
                         )}
@@ -644,7 +546,7 @@ function LocationSection({ settings, lat, lng }: { settings: SiteSettings; lat: 
                     </div>
                 </div>
 
-                <div data-reveal="zoom" className="relative mx-auto aspect-square w-full max-w-[600px]">
+                <div className="relative mx-auto aspect-square w-full max-w-[600px]">
                     <DottedGlobe
                         ref={globe}
                         lat={lat}
@@ -657,7 +559,7 @@ function LocationSection({ settings, lat, lng }: { settings: SiteSettings; lat: 
                     />
 
                     {!focused && (
-                        <div className="absolute right-0 bottom-0 flex flex-col border border-white/30 bg-black">
+                        <div className="bg-brand-2 absolute right-0 bottom-0 flex flex-col border border-white/30">
                             <button
                                 type="button"
                                 aria-label="Perbesar"
@@ -715,35 +617,20 @@ function LocationSection({ settings, lat, lng }: { settings: SiteSettings; lat: 
     );
 }
 
-const revealFrom: Record<string, gsap.TweenVars> = {
-    up: { y: 40 },
-    zoom: { scale: 0.88, y: 30 },
-};
-
 export default function Welcome({ services, showcases, testimonials }: { services: Service[]; showcases: Showcase[]; testimonials: Testimonial[] }) {
     const { settings, errors: pageErrors } = usePage<SharedData>().props;
     const c = settings.content;
-    const steps = [1, 2, 3].map((n) => ({ title: c[`step${n}_title`], text: c[`step${n}_text`], status: c[`step${n}_status`] }));
+    const steps = [1, 2, 3].map((n) => ({ title: c[`step${n}_title`], text: c[`step${n}_text`] }));
     const [sentNota, setSentNota] = useState<number | null>(null);
-    // Price 0 means "ask us", which is no price to advertise.
-    const prices = services.map((s) => s.price_from).filter((price) => price > 0);
-    const cheapest = prices.length ? Math.min(...prices) : null;
-    const complaints = useMemo(
-        () =>
-            c.marquee
-                .split(',')
-                .map((t) => t.trim())
-                .filter(Boolean),
-        [c.marquee],
-    );
-    const tunnelImages = useMemo(() => {
+    // Every photo of the work there is, for the hero slideshow.
+    const slides = useMemo(() => {
         const all = [
             ...showcases.map((s) => ({ src: s.image_url, title: s.title })),
-            { src: settings.scroll_image_url, title: c.scroll_label },
+            { src: settings.scroll_image_url, title: c.scroll_title },
             ...services.map((s) => ({ src: s.image_url, title: s.name })),
-        ].filter((img): img is TunnelImage => !!img.src);
+        ].filter((img): img is { src: string; title: string } => !!img.src);
         return all.filter((img, i) => all.findIndex((other) => other.src === img.src) === i);
-    }, [showcases, services, settings.scroll_image_url, c.scroll_label]);
+    }, [showcases, services, settings.scroll_image_url, c.scroll_title]);
 
     const { data, setData, post, processing, errors, reset } = useForm({
         service_id: '',
@@ -811,125 +698,17 @@ export default function Welcome({ services, showcases, testimonials }: { service
     useEffect(() => {
         const mm = gsap.matchMedia();
         mm.add('(prefers-reduced-motion: no-preference)', () => {
-            // Opening sequence, like switching on an old TV: the picture collapses into a bright line, the line opens up
-            // into the page with a flicker, then the poster builds itself up.
+            // The hero builds itself up as the page opens: photo fades in, lines rise, then the rest and the bar.
             gsap.timeline({ defaults: { ease: 'expo.out' } })
-                .from('[data-intro-name]', { y: 12, opacity: 0, duration: 0.4 })
-                .to('[data-intro-bar]', { scaleX: 1, duration: 0.6, ease: 'power2.inOut' }, 0)
-                .to('[data-intro-card]', { scaleY: 0.012, scaleX: 1.5, opacity: 0, duration: 0.24, ease: 'power3.in' })
-                .fromTo('[data-intro-line]', { scaleX: 0 }, { scaleX: 1, duration: 0.3 }, '-=0.06')
-                .addLabel('open')
-                .to('[data-intro-top]', { yPercent: -100, duration: 0.75, ease: 'expo.inOut' }, 'open')
-                .to('[data-intro-bottom]', { yPercent: 100, duration: 0.75, ease: 'expo.inOut' }, 'open')
-                .to('[data-intro-line]', { opacity: 0, scaleY: 12, duration: 0.3, ease: 'power2.out' }, 'open+=0.12')
-                .fromTo(
-                    '[data-intro-flash]',
-                    { opacity: 0.85 },
-                    { keyframes: { opacity: [0.85, 0.2, 0.55, 0] }, duration: 0.55, ease: 'none' },
-                    'open+=0.12',
-                )
-                .addLabel('build', 'open+=0.3')
-                .from('[data-hero-line]', { yPercent: 115, skewY: 5, duration: 1, stagger: 0.09 }, 'build')
-                .fromTo(
-                    '[data-scribble]',
-                    { clipPath: 'inset(-50% 100% -50% 0)' },
-                    { clipPath: 'inset(-50% 0% -50% 0)', duration: 0.7, ease: 'power2.inOut' },
-                    'build+=0.55',
-                )
-                .from('[data-sticker]', { scale: 2.2, rotation: 16, opacity: 0, duration: 0.42, ease: 'back.out(2.4)' }, 'build+=0.8')
-                .from('[data-hero-meta] > *', { y: 24, opacity: 0, duration: 0.7, stagger: 0.08 }, 'build+=0.35')
-                .from('[data-crowd]', { yPercent: 45, duration: 1.3 }, 'build+=0.1')
-                .from('[data-nav]', { yPercent: -160, duration: 0.8 }, 'build+=0.3')
-                .set('[data-intro]', { display: 'none' }, 'open+=0.8');
+                .from('[data-hero-photo]', { scale: 1.08, opacity: 0, duration: 1.6, ease: 'power2.out' }, 0)
+                .from('[data-hero-line]', { yPercent: 110, duration: 1, stagger: 0.1 }, 0.1)
+                .from('[data-hero-meta-item]', { y: 18, opacity: 0, duration: 0.8, stagger: 0.08 }, 0.4)
+                .from('[data-nav]', { yPercent: -160, duration: 0.8 }, 0.4);
 
-            // Reading progress along the top edge.
-            gsap.to('[data-progress]', { scaleX: 1, ease: 'none', scrollTrigger: { start: 0, end: 'max', scrub: 0.3 } });
-
-            // While the next section slides over the pinned hero: the text lifts, the crowd sinks, the red dims.
+            // While the next section slides over the pinned hero: the text lifts and the picture dims.
             gsap.timeline({ scrollTrigger: { start: 0, end: () => window.innerHeight, scrub: true }, defaults: { ease: 'none' } })
                 .to('[data-hero]', { y: () => -window.innerHeight * 0.14 }, 0)
-                .to('[data-crowd]', { y: () => window.innerHeight * 0.12 }, 0)
                 .to('[data-hero-dim]', { opacity: 0.6 }, 0);
-
-            // Complaint ribbon: always drifting, sped up by scrolling, reversed when scrolling back up, leaning with the speed.
-            const setRibbonX = gsap.quickSetter('[data-marquee-track]', 'xPercent');
-            const lean = gsap.quickTo('[data-marquee-track]', 'skewX', { duration: 0.5, ease: 'power3.out' });
-            let ribbonX = 0;
-            let direction = -1;
-            let boost = 0;
-            let settle = 0;
-            const ribbon = ScrollTrigger.create({
-                trigger: '[data-marquee]',
-                start: 'top bottom',
-                end: 'bottom top',
-                onUpdate: (self) => {
-                    const velocity = self.getVelocity();
-                    direction = self.direction === 1 ? -1 : 1;
-                    boost = Math.min(Math.abs(velocity) / 500, 8);
-                    lean(gsap.utils.clamp(-9, 9, velocity / -220));
-                    clearTimeout(settle);
-                    settle = window.setTimeout(() => lean(0), 120);
-                },
-            });
-            const driftRibbon = (_time: number, delta: number) => {
-                if (ribbon.progress === 1) return;
-                boost *= 0.94;
-                // Four identical copies in the track, so wrapping at a quarter of its width is seamless.
-                ribbonX = gsap.utils.wrap(-25, 0, ribbonX + direction * (0.012 + boost * 0.012) * (delta / 16));
-                setRibbonX(ribbonX);
-            };
-            gsap.ticker.add(driftRibbon);
-
-            // The statement lights up word by word.
-            gsap.fromTo(
-                '[data-lit-word]',
-                { opacity: 0.13 },
-                { opacity: 1, stagger: 0.1, ease: 'none', scrollTrigger: { trigger: '[data-lit]', start: 'top 80%', end: 'bottom 62%', scrub: 0.4 } },
-            );
-
-            // Label tape gets slapped on.
-            gsap.utils.toArray<HTMLElement>('[data-tape]').forEach((el) =>
-                gsap.from(el, {
-                    scale: 1.9,
-                    rotation: '+=7',
-                    opacity: 0,
-                    duration: 0.45,
-                    ease: 'back.out(2.2)',
-                    scrollTrigger: { trigger: el, start: 'top 90%', toggleActions: 'play none none reverse' },
-                }),
-            );
-
-            // Headings: words rise out of their boxes.
-            gsap.utils.toArray<HTMLElement>('h2:has([data-word])').forEach((h) =>
-                gsap.from(h.querySelectorAll('[data-word]'), {
-                    yPercent: 118,
-                    duration: 0.95,
-                    stagger: 0.05,
-                    ease: 'expo.out',
-                    scrollTrigger: { trigger: h, start: 'top 90%', toggleActions: 'play none none reverse' },
-                }),
-            );
-
-            // ...while the biggest ones also slide in from the side, tied to the scroll position.
-            gsap.utils
-                .toArray<HTMLElement>('[data-drift]')
-                .forEach((el) =>
-                    gsap.fromTo(
-                        el,
-                        { x: () => window.innerWidth * 0.07 },
-                        { x: 0, ease: 'none', scrollTrigger: { trigger: el, start: 'top bottom', end: 'top 40%', scrub: 0.5 } },
-                    ),
-                );
-
-            // Price list rules are drawn across before their row appears.
-            gsap.utils.toArray<HTMLElement>('[data-rule]').forEach((el) =>
-                gsap.from(el, {
-                    scaleX: 0,
-                    duration: 1.2,
-                    ease: 'expo.out',
-                    scrollTrigger: { trigger: el, start: 'top 94%', toggleActions: 'play none none reverse' },
-                }),
-            );
 
             // The service slip feeds out of the slot in small steps, the way a receipt printer does.
             gsap.from('[data-ticket]', {
@@ -939,22 +718,8 @@ export default function Welcome({ services, showcases, testimonials }: { service
                 scrollTrigger: { trigger: '[data-printer]', start: 'top 72%', toggleActions: 'play none none reverse' },
             });
 
-            // data-reveal="up|zoom": plays again in reverse when scrolling back up past it, so the page moves both ways.
-            const hidden = (el: Element) => ({ opacity: 0, ...(revealFrom[(el as HTMLElement).dataset.reveal ?? ''] ?? revealFrom.up) });
-            gsap.utils.toArray<HTMLElement>('[data-reveal]').forEach((el) => gsap.set(el, hidden(el)));
-            ScrollTrigger.batch('[data-reveal]', {
-                start: 'top 90%',
-                onEnter: (els) => gsap.to(els, { y: 0, scale: 1, opacity: 1, duration: 0.9, stagger: 0.07, ease: 'expo.out', overwrite: true }),
-                onLeaveBack: (els) => els.forEach((el) => gsap.to(el, { ...hidden(el), duration: 0.4, ease: 'power2.in', overwrite: true })),
-            });
-
             // Web fonts change how headings wrap, which moves everything measured above.
             document.fonts?.ready.then(() => ScrollTrigger.refresh());
-
-            return () => {
-                gsap.ticker.remove(driftRibbon);
-                clearTimeout(settle);
-            };
         });
         return () => mm.revert();
     }, []);
@@ -966,71 +731,20 @@ export default function Welcome({ services, showcases, testimonials }: { service
         >
             <Head title={`${c.seo_title} | ${settings.site_name}`} />
 
-            <div data-progress aria-hidden className="bg-brand fixed inset-x-0 top-0 z-[60] h-[3px] origin-left scale-x-0 shadow-[0_1px_0_white]" />
-
-            {/* Opening screen, played by the intro timeline; never shown with reduced motion. */}
-            <div data-intro aria-hidden className="pointer-events-none fixed inset-0 z-[100] motion-reduce:hidden">
-                <div data-intro-flash className="absolute inset-0 bg-white opacity-0" />
-                <div data-intro-top className="bg-ink absolute inset-x-0 top-0 h-1/2" />
-                <div data-intro-bottom className="bg-ink absolute inset-x-0 bottom-0 h-1/2" />
-                {/* Same size and spot as the first paint in app.blade.php, so the hand-over doesn't jump. */}
-                <div data-intro-card className="absolute inset-0 grid place-items-center">
-                    <div className="relative">
-                        <div className="grid size-28 place-items-center bg-white">
-                            <Logo settings={settings} className="size-20" />
-                        </div>
-                        <div className="absolute top-full left-1/2 mt-5 flex w-[90vw] -translate-x-1/2 flex-col items-center gap-3">
-                            <p data-intro-name className="poster text-paper text-center text-2xl leading-none">
-                                {settings.site_name}
-                            </p>
-                            <span className="block h-px w-40 bg-white/20">
-                                <span data-intro-bar className="block h-full origin-left scale-x-0 bg-white" />
-                            </span>
-                        </div>
-                    </div>
-                </div>
-                <span
-                    data-intro-line
-                    className="absolute inset-x-0 top-1/2 block h-[2px] -translate-y-1/2 scale-x-0 bg-white shadow-[0_0_24px_4px_rgb(255_255_255/0.7)]"
-                />
-            </div>
-
             <SiteNav settings={settings} />
 
-            {/* The hero stays pinned only for as long as these two sections take to cover it. */}
+            {/* The hero stays pinned only for as long as the next section takes to cover it. */}
             <div className="relative">
-                <Hero settings={settings} cheapest={cheapest} slides={tunnelImages} />
+                <Hero settings={settings} slides={slides} />
                 <div className="relative z-10">
-                    <Marquee items={complaints} />
-                    <Statement label={c.scroll_label} text={c.about_text} />
+                    <About text={c.about_text} title={c.scroll_title} image={settings.scroll_image_url} />
                 </div>
             </div>
 
             <>
-                <ContainerScroll
-                    titleComponent={
-                        <h2 className="poster text-[clamp(2.75rem,7.5vw,8rem)]">
-                            <Words text={c.scroll_title} />
-                        </h2>
-                    }
-                >
-                    <img
-                        src={settings.scroll_image_url}
-                        alt={c.scroll_title}
-                        loading="lazy"
-                        className="h-full w-full object-cover"
-                        draggable={false}
-                    />
-                </ContainerScroll>
-
-                {tunnelImages.length > 0 && (
-                    <PerspectiveTunnel images={tunnelImages} label={c.tunnel_label} title={c.tunnel_title} text={c.tunnel_text} />
-                )}
-
                 <CoverFlowCarousel
                     id="hasil"
                     className="scroll-mt-0"
-                    sectionLabel={c.showcase_label}
                     title={c.showcase_title}
                     items={showcases.map((s) => {
                         const Icon = iconFor(`${s.title} ${s.tag ?? ''}`);
@@ -1048,24 +762,21 @@ export default function Welcome({ services, showcases, testimonials }: { service
                     onCtaClick={goToForm}
                 />
 
-                <BeforeAfter label={c.compare_label} title={c.compare_title} items={showcases.filter((s) => s.image_url && s.before_image_url)} />
+                <BeforeAfter title={c.compare_title} items={showcases.filter((s) => s.image_url && s.before_image_url)} />
 
                 <PriceList settings={settings} services={services} onOrder={orderService} />
 
-                <SignalSteps id="cara-kerja" label={c.steps_label} title={c.steps_title} steps={steps} />
+                <Steps id="cara-kerja" title={c.steps_title} steps={steps} />
 
-                <Testimonials label={c.testimonials_label} title={c.testimonials_title} items={testimonials} />
+                <Testimonials title={c.testimonials_title} items={testimonials} />
 
-                <section id="pesan" className="bg-brand relative scroll-mt-0 px-4 py-20 text-white sm:px-8 md:py-28">
+                <section id="pesan" className="text-ink relative scroll-mt-0 bg-white px-4 py-20 sm:px-8 md:py-28">
                     <div className="mx-auto grid max-w-[1400px] gap-10 lg:grid-cols-12 lg:gap-8">
                         <div className="lg:sticky lg:top-24 lg:col-span-6 lg:self-start">
-                            <Tape>{c.order_label}</Tape>
-                            <h2 data-drift className="poster mt-3 text-[clamp(3.25rem,9vw,9.5rem)]">
-                                <Words text={c.order_title} />
-                            </h2>
-                            <div data-reveal>
-                                <p className="mt-5 max-w-[40ch] text-base leading-snug sm:text-lg">{c.order_text}</p>
-                                <div className="mt-6 space-y-2 border-t border-white/40 pt-4 font-mono text-sm">
+                            <h2 className="poster text-[clamp(2.5rem,5.5vw,5rem)]">{c.order_title}</h2>
+                            <div>
+                                <p className="text-ink/75 mt-5 max-w-[40ch] text-base leading-snug sm:text-lg">{c.order_text}</p>
+                                <div className="border-ink/15 mt-6 space-y-2.5 border-t pt-4 text-[15px]">
                                     {settings.whatsapp && (
                                         <a
                                             href={`https://wa.me/${settings.whatsapp}`}
@@ -1202,10 +913,10 @@ export default function Welcome({ services, showcases, testimonials }: { service
 
                                     <button
                                         disabled={processing}
-                                        className={`${wipe} bg-ink before:bg-brand mt-6 flex w-full items-center justify-between gap-2 px-5 py-4 font-semibold text-white disabled:opacity-60`}
+                                        className={`${wipe} bg-brand before:bg-ink mt-6 flex w-full items-center justify-center gap-2 rounded-sm px-5 py-4 font-semibold text-white disabled:opacity-60`}
                                     >
+                                        {processing && <LoaderCircle className="size-5 animate-spin" />}
                                         {c.order_button}
-                                        {processing ? <LoaderCircle className="size-5 animate-spin" /> : <ArrowRight className="size-5" />}
                                     </button>
                                 </form>
                             </div>

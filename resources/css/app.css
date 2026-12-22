@@ -7,11 +7,12 @@
 @custom-variant dark (&:is(.dark *));
 
 /* Self-hosted so the first paint does not wait on another server. Browsers only download the weights a page uses. */
+/* Headlines: the condensed cut of Saira, the family the logo's name is set in. */
 @font-face {
-    font-family: 'Big Shoulders Display';
-    font-weight: 900;
+    font-family: 'Saira Condensed';
+    font-weight: 700;
     font-display: swap;
-    src: url('/fonts/big-shoulders-display-900.woff2') format('woff2');
+    src: url('/fonts/saira-condensed-700.woff2') format('woff2');
 }
 @font-face {
     font-family: 'IBM Plex Sans';
@@ -37,6 +38,14 @@
     font-display: swap;
     src: url('/fonts/ibm-plex-sans-700.woff2') format('woff2');
 }
+/* Heavy, slanted and square like the letters in the CMS logo; only for the shop name. */
+@font-face {
+    font-family: 'Saira';
+    font-style: italic;
+    font-weight: 800;
+    font-display: swap;
+    src: url('/fonts/saira-800-italic.woff2') format('woff2');
+}
 @font-face {
     font-family: 'IBM Plex Mono';
     font-weight: 500;
@@ -47,7 +56,7 @@
 @theme {
     --font-sans: 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
     --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    --font-display: 'Big Shoulders Display', 'Arial Narrow', Impact, sans-serif;
+    --font-display: 'Saira Condensed', 'Arial Narrow', Impact, sans-serif;
 
     --radius-lg: var(--radius);
     --radius-md: calc(var(--radius) - 2px);
@@ -113,14 +122,24 @@
     }
 }
 
-/* Poster headline type on the landing page. */
+/* Headline type on the landing page. */
 @utility poster {
     font-family: var(--font-display);
-    font-weight: 900;
-    line-height: 0.88;
-    letter-spacing: 0.012em;
+    font-weight: 700;
+    line-height: 0.95;
+    letter-spacing: 0;
     text-transform: uppercase;
     text-wrap: balance;
+}
+
+/* The shop name, set like the logo. */
+@utility logotype {
+    font-family: 'Saira', var(--font-display);
+    font-style: italic;
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -0.01em;
+    text-transform: uppercase;
 }
 
 /*
@@ -171,8 +190,8 @@
     --chart-4: hsl(43, 74%, 66%);
     --chart-5: hsl(27, 87%, 67%);
     --radius: 2px;
-    /* The sidebar stays near-black in both modes, like the landing page's navigation bar on phones. */
-    --sidebar-background: #0e1013;
+    /* The sidebar is the logo's navy in both modes, like the dark sections of the landing page. */
+    --sidebar-background: #24303e;
     --sidebar-foreground: #c8c9c5;
     --sidebar-primary: var(--brand);
     --sidebar-primary-foreground: #ffffff;
@@ -184,19 +203,20 @@
 
 .dark {
     --signal: color-mix(in srgb, var(--brand) 62%, white);
-    --background: #0e1013;
+    /* Dark mode is the logo's navy, deepened, rather than plain black. */
+    --background: #151c25;
     --foreground: #efefea;
-    --card: #15181c;
+    --card: #1b2430;
     --card-foreground: #efefea;
-    --popover: #15181c;
+    --popover: #1b2430;
     --popover-foreground: #efefea;
     --primary: var(--brand);
     --primary-foreground: #ffffff;
-    --secondary: #24272c;
+    --secondary: #263241;
     --secondary-foreground: #efefea;
-    --muted: #24272c;
-    --muted-foreground: #a0a29f;
-    --accent: #24272c;
+    --muted: #263241;
+    --muted-foreground: #a3abb5;
+    --accent: #263241;
     --accent-foreground: #efefea;
     --destructive: #ef4444;
     --destructive-foreground: #ffffff;
@@ -208,7 +228,7 @@
     --chart-3: hsl(30, 80%, 55%);
     --chart-4: hsl(280, 65%, 60%);
     --chart-5: hsl(340, 75%, 55%);
-    --sidebar-background: #08090b;
+    --sidebar-background: #10161e;
 }
 
 @layer base {

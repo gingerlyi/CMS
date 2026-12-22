@@ -3,7 +3,6 @@ import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { ChevronsLeftRight } from 'lucide-react';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
-import { Tape, Words } from './poster-type';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -31,7 +30,7 @@ function Slider({ item }: { item: Showcase }) {
     }, []);
 
     return (
-        <figure data-reveal>
+        <figure>
             <div
                 ref={frame}
                 className="relative aspect-[4/3] overflow-hidden border border-white/30 bg-black"
@@ -39,7 +38,7 @@ function Slider({ item }: { item: Showcase }) {
                 style={{ '--split': `calc(22px + (100% - 44px) * ${split / 100})` } as CSSProperties}
             >
                 <img src={item.image_url as string} alt={`${item.title}, sesudah`} loading="lazy" className="absolute inset-0 size-full object-cover" />
-                <span className="bg-paper text-ink absolute top-3 right-3 px-2 py-0.5 font-mono text-[11px] tracking-wider uppercase">Sesudah</span>
+                <span className="bg-paper text-ink absolute top-3 right-3 px-2 py-0.5 text-xs font-semibold">Sesudah</span>
 
                 <div className="absolute inset-0" style={{ clipPath: 'inset(0 calc(100% - var(--split)) 0 0)' }}>
                     <img
@@ -48,7 +47,7 @@ function Slider({ item }: { item: Showcase }) {
                         loading="lazy"
                         className="absolute inset-0 size-full object-cover"
                     />
-                    <span className="bg-ink text-paper absolute top-3 left-3 px-2 py-0.5 font-mono text-[11px] tracking-wider uppercase">Sebelum</span>
+                    <span className="bg-ink text-paper absolute top-3 left-3 px-2 py-0.5 text-xs font-semibold">Sebelum</span>
                 </div>
 
                 <input
@@ -75,22 +74,19 @@ function Slider({ item }: { item: Showcase }) {
             </div>
             <figcaption className="mt-3 flex flex-wrap items-baseline justify-between gap-x-4">
                 <span className="poster text-[clamp(1.6rem,3vw,2.4rem)]">{item.title}</span>
-                {item.subtitle && <span className="font-mono text-xs tracking-wider text-white/65 uppercase">{item.subtitle}</span>}
+                {item.subtitle && <span className="text-sm text-white/65">{item.subtitle}</span>}
             </figcaption>
         </figure>
     );
 }
 
-export function BeforeAfter({ label, title, items }: { label: string; title: string; items: Showcase[] }) {
+export function BeforeAfter({ title, items }: { title: string; items: Showcase[] }) {
     if (items.length === 0) return null;
 
     return (
-        <section id="sebelum-sesudah" className="bg-ink text-paper relative scroll-mt-0 px-4 py-20 sm:px-8 md:py-28">
+        <section id="sebelum-sesudah" className="bg-brand-2 text-paper relative scroll-mt-0 px-4 py-20 sm:px-8 md:py-28">
             <div className="mx-auto max-w-[1400px]">
-                <Tape tone="brand">{label}</Tape>
-                <h2 data-drift className="poster mt-3 text-[clamp(3rem,8vw,8.5rem)]">
-                    <Words text={title} />
-                </h2>
+                <h2 className="poster text-[clamp(2.5rem,5.5vw,5rem)]">{title}</h2>
                 <div className={`mt-10 grid gap-10 md:mt-14 ${items.length === 1 ? 'max-w-4xl' : 'md:grid-cols-2 md:gap-6'}`}>
                     {items.map((item) => (
                         <Slider key={item.id} item={item} />

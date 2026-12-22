@@ -130,7 +130,7 @@ export default function Orders({ orders, status, search, counts, services }: Pro
                         <Link
                             key={s ?? 'all'}
                             href={listUrl(s, search)}
-                            className={`shrink-0 border-b-2 pb-1.5 font-mono text-[13px] tracking-wider uppercase transition-colors ${s === status ? 'border-signal text-foreground' : 'text-muted-foreground hover:text-foreground border-transparent'}`}
+                            className={`shrink-0 border-b-2 pb-1.5 text-[13px] transition-colors ${s === status ? 'border-signal text-foreground' : 'text-muted-foreground hover:text-foreground border-transparent'}`}
                         >
                             {s ? statusLabels[s] : 'Semua'} <span className="text-muted-foreground">{s ? (counts[s] ?? 0) : total}</span>
                         </Link>
@@ -138,10 +138,7 @@ export default function Orders({ orders, status, search, counts, services }: Pro
                 </div>
 
                 <ul className="mt-4 border-t">
-                    <li
-                        className={`${columns} text-muted-foreground hidden gap-x-4 border-b py-2 font-mono text-[11px] tracking-[0.12em] uppercase lg:grid`}
-                        aria-hidden
-                    >
+                    <li className={`${columns} text-muted-foreground hidden gap-x-4 border-b py-2 text-xs font-medium lg:grid`} aria-hidden>
                         <span>No.</span>
                         <span>Pelanggan</span>
                         <span>Layanan / alat</span>
@@ -156,13 +153,13 @@ export default function Orders({ orders, status, search, counts, services }: Pro
                         >
                             <div className="max-lg:order-1 lg:row-span-2">
                                 <span className="poster block text-[2rem] leading-none">{o.id}</span>
-                                <time className="text-muted-foreground mt-1 block font-mono text-[11px]">
+                                <time className="text-muted-foreground mt-1 block text-xs font-medium">
                                     {received.format(new Date(o.created_at))}
                                 </time>
                             </div>
                             <div className="min-w-0 [overflow-wrap:anywhere] max-lg:order-3 max-lg:col-span-2 lg:row-span-2">
                                 <p className="font-semibold">{o.name}</p>
-                                <p className="text-muted-foreground font-mono text-[13px]">{o.phone}</p>
+                                <p className="text-muted-foreground text-[13px]">{o.phone}</p>
                             </div>
                             <div className="min-w-0 [overflow-wrap:anywhere] max-lg:order-4 max-lg:col-span-2 lg:row-span-2">
                                 <p>{o.service?.name ?? 'Lainnya'}</p>
@@ -172,7 +169,7 @@ export default function Orders({ orders, status, search, counts, services }: Pro
                                 <p className="whitespace-pre-line">{o.complaint}</p>
                                 {o.notes && (
                                     <p className="text-muted-foreground mt-2 border-l-2 pl-2 whitespace-pre-line">
-                                        <span className="block font-mono text-[10px] tracking-[0.12em] uppercase">Catatan bengkel</span>
+                                        <span className="block text-xs font-medium">Catatan bengkel</span>
                                         {o.notes}
                                     </p>
                                 )}
@@ -182,7 +179,7 @@ export default function Orders({ orders, status, search, counts, services }: Pro
                                     value={o.status}
                                     aria-label={`Status pesanan ${o.id}`}
                                     onChange={(e) => update(o, e.target.value)}
-                                    className={`${statusColors[o.status]} h-9 w-full cursor-pointer border-0 px-2 font-mono text-xs font-medium tracking-wider uppercase`}
+                                    className={`${statusColors[o.status]} h-9 w-full cursor-pointer border-0 px-2 text-xs font-semibold`}
                                 >
                                     {statuses.map((s) => (
                                         <option key={s} value={s}>
@@ -190,9 +187,7 @@ export default function Orders({ orders, status, search, counts, services }: Pro
                                         </option>
                                     ))}
                                 </select>
-                                {o.final_cost !== null && (
-                                    <p className="mt-1 text-right font-mono text-xs tabular-nums">{rupiah.format(o.final_cost)}</p>
-                                )}
+                                {o.final_cost !== null && <p className="mt-1 text-right text-xs tabular-nums">{rupiah.format(o.final_cost)}</p>}
                             </div>
                             <div className="flex justify-end gap-0.5 max-lg:order-6 max-lg:col-span-2">
                                 <Button
@@ -229,7 +224,7 @@ export default function Orders({ orders, status, search, counts, services }: Pro
                 </ul>
 
                 {orders.links.length > 3 && (
-                    <div className="mt-6 flex flex-wrap gap-1 font-mono text-sm">
+                    <div className="mt-6 flex flex-wrap gap-1 text-sm">
                         {orders.links.map((l, i) =>
                             l.url ? (
                                 <Link
