@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Run by cron every two minutes: installs the newest image GitHub Actions published, after a backup.
+# GitHub Actions reports the outcome to Telegram once the site shows the new commit.
 # Nothing reaches into the server from outside; it only asks the registry whether something new is there.
 # Pin a version with APP_IMAGE=ghcr.io/gingerlyi/cms:sha-xxxxxxx in .env. Steps are in DEPLOY.md.
 set -euo pipefail
@@ -20,22 +21,12 @@ running="$(docker inspect -f '{{.Image}}' cms-app 2>/dev/null || true)"
 [ "$wanted" = "$running" ] && exit 0
 
 log() { echo "$(date '+%F %T') $*"; }
-# Same bot as the order messages; silent when TELEGRAM_* in .env is empty.
-telegram() {
-    token="$(env_value TELEGRAM_BOT_TOKEN)" chat="$(env_value TELEGRAM_CHAT_ID)"
-    [ -n "$token" ] && [ -n "$chat" ] || return 0
-    curl -fsS -m 10 -o /dev/null --data-urlencode "chat_id=$chat" --data-urlencode "text=$1" \
-        "https://api.telegram.org/bot$token/sendMessage" || log "telegram message failed"
-}
-
 commit="$(docker image inspect -f '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$image")"
-commit="${commit:0:7}"
-status=starting
-trap 'if [ $? = 0 ]; then telegram "✅ Website sudah diperbarui ke versi $commit."; else telegram "❌ Update ke versi $commit gagal (status: $status). Cek di server: tail ~/cms-deploy.log"; fi' EXIT
-log "installing $image, commit $commit"
+log "installing $image, commit ${commit:0:7}"
 bash deploy/backup.sh
 docker compose up -d app
 
+status=starting
 for _ in $(seq 1 60); do
     status="$(docker inspect -f '{{.State.Health.Status}}' cms-app)"
     [ "$status" = healthy ] && break

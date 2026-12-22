@@ -18,14 +18,15 @@ git push ke main
    │
    ├─ Build image ──── Docker image dibuat di mesin GitHub, diunggah ke ghcr.io/gingerlyi/cms
    │
-   └─ Terpasang di server ─ menunggu https://cms.documentation.my.id/version menampilkan commit baru
+   ├─ Terpasang di server ─ menunggu https://cms.documentation.my.id/version menampilkan commit baru
+   │
+   └─ Kabar ke Telegram ─── 🚀 berhasil / 🚨 gagal, ke grup Telegram
 
 Di server, deploy/auto-deploy.sh (cron, tiap 2 menit):
    ada image baru? → backup database dan foto → ganti container → migrasi database otomatis
-   → pesan Telegram ✅ berhasil / ❌ gagal
 ```
 
-- Kabar berhasil/gagal masuk ke Telegram (bot yang sama dengan pesan pesanan, lihat [Kabar update website](#kabar-update-website-cicd)).
+- Kabar berhasil/gagal masuk ke grup Telegram, lihat [Kabar update website](#kabar-update-website-cicd).
 - Workflow-nya ada di `.github/workflows/ci-cd.yml`. Hasilnya terlihat di tab **Actions** repo GitHub; centang hijau berarti versi itu sudah tayang.
 - Pull request dan push ke branch lain hanya menjalankan pemeriksaan dan tes, tanpa deploy. Jadi cara aman mencoba perubahan adalah lewat branch dan pull request.
 - GitHub tidak pernah masuk ke server. Server yang bertanya ke GitHub, jadi tidak perlu membuka port, SSH, atau menyimpan kunci di GitHub.
@@ -229,10 +230,22 @@ Mau pesannya masuk ke grup? Tambahkan bot ke grup itu; chat ID grup berawalan ta
 
 ### Kabar update website (CI/CD)
 
-Bot yang sama juga mengabari setiap update:
+Setiap push ke `main` diakhiri satu pesan dari GitHub Actions, dikirim oleh bot yang sama ke chat di secret `TELEGRAM_CHAT_ID` (sekarang grup **CMS**):
 
-- **✅ Website sudah diperbarui** / **❌ Update gagal** dikirim oleh server sesudah memasang versi baru. Ini langsung jalan begitu `TELEGRAM_*` di `.env` terisi; tidak perlu pengaturan lain.
-- **❌ CI/CD gagal** (tes merah, build gagal) dikirim oleh GitHub. Untuk ini, simpan token dan chat ID yang sama di GitHub sekali saja: repo → **Settings** → **Secrets and variables** → **Actions** → **New repository secret**, buat `TELEGRAM_BOT_TOKEN` dan `TELEGRAM_CHAT_ID`. Tanpa itu, kabar gagal tetap datang lewat email GitHub.
+```
+🚀 Monitoring CMS [PRODUCTION] Berhasil!
+
+Branch: main
+Commit: f44b33e
+Author (Pembuat): gingerlyi
+Merged / Pemicu: gingerlyi
+Pesan: Perbaiki tampilan hero
+Status: ✅ Berhasil di-deploy dari branch main.
+```
+
+Kalau gagal, judulnya **🚨 … Gagal!**, dengan nama tahap yang gagal dan link ke detailnya di GitHub. Pesan berhasil baru dikirim setelah website benar-benar menampilkan commit baru.
+
+Pengaturannya ada di GitHub: repo → **Settings** → **Secrets and variables** → **Actions**, berisi `TELEGRAM_BOT_TOKEN` dan `TELEGRAM_CHAT_ID`. Mau pindah ke grup lain? Masukkan bot ke grup itu, ambil chat ID-nya lewat `getUpdates` seperti di atas (berawalan tanda minus), lalu ganti `TELEGRAM_CHAT_ID`. Pesan pesanan baru tidak ikut pindah; itu memakai `TELEGRAM_CHAT_ID` di `.env` server.
 
 ## Lupa kata sandi admin
 
