@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\RedirectToHttps;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -16,6 +17,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware) {
         // Runs behind Nginx / Nginx Proxy Manager, which terminates HTTPS and forwards X-Forwarded-* headers.
         $middleware->trustProxies(at: '*');
+        $middleware->prepend(RedirectToHttps::class);
 
         $middleware->web(append: [
             HandleInertiaRequests::class,
