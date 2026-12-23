@@ -30,9 +30,9 @@
             <script type="application/ld+json">@json($site->businessSchema())</script>
 
             {{-- What the first screen needs, fetched ahead of the JavaScript. --}}
+            <link rel="preload" as="font" type="font/woff2" href="/fonts/saira-600.woff2" crossorigin>
             <link rel="preload" as="font" type="font/woff2" href="/fonts/saira-condensed-700.woff2" crossorigin>
             <link rel="preload" as="font" type="font/woff2" href="/fonts/ibm-plex-sans-400.woff2" crossorigin>
-            <link rel="preload" as="font" type="font/woff2" href="/fonts/saira-800-italic.woff2" crossorigin>
             @if ($site->logo_url)
                 <link rel="preload" as="image" href="{{ $site->logo_url }}" fetchpriority="high">
             @endif

@@ -1,7 +1,6 @@
 import { type Showcase } from '@/types';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { ChevronsLeftRight } from 'lucide-react';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 
 gsap.registerPlugin(ScrollTrigger);
@@ -33,12 +32,12 @@ function Slider({ item }: { item: Showcase }) {
         <figure>
             <div
                 ref={frame}
-                className="relative aspect-[4/3] overflow-hidden border border-white/30 bg-black"
+                className="relative aspect-[4/3] overflow-hidden rounded-[24px] bg-black"
                 // The browser keeps the 44px thumb inside the track, so this is where its centre really is.
                 style={{ '--split': `calc(22px + (100% - 44px) * ${split / 100})` } as CSSProperties}
             >
                 <img src={item.image_url as string} alt={`${item.title}, sesudah`} loading="lazy" className="absolute inset-0 size-full object-cover" />
-                <span className="bg-paper text-ink absolute top-3 right-3 px-2 py-0.5 text-xs font-semibold">Sesudah</span>
+                <span className="text-ink absolute top-3 right-3 rounded-full bg-white/90 px-3 py-1 text-xs font-semibold">Sesudah</span>
 
                 <div className="absolute inset-0" style={{ clipPath: 'inset(0 calc(100% - var(--split)) 0 0)' }}>
                     <img
@@ -47,7 +46,7 @@ function Slider({ item }: { item: Showcase }) {
                         loading="lazy"
                         className="absolute inset-0 size-full object-cover"
                     />
-                    <span className="bg-ink text-paper absolute top-3 left-3 px-2 py-0.5 text-xs font-semibold">Sebelum</span>
+                    <span className="bg-brand-2/90 absolute top-3 left-3 rounded-full px-3 py-1 text-xs font-semibold text-white">Sebelum</span>
                 </div>
 
                 <input
@@ -66,10 +65,14 @@ function Slider({ item }: { item: Showcase }) {
                 <span aria-hidden className="absolute inset-y-0 w-0.5 -translate-x-1/2 bg-white" style={{ left: 'var(--split)' }} />
                 <span
                     aria-hidden
-                    className="text-ink peer-focus-visible:outline-brand absolute top-1/2 grid size-11 -translate-1/2 place-items-center bg-white outline-offset-2 peer-focus-visible:outline-2"
+                    className="text-ink peer-focus-visible:outline-brand absolute top-1/2 grid size-11 -translate-1/2 place-items-center rounded-full bg-white shadow-lg outline-offset-2 peer-focus-visible:outline-2"
                     style={{ left: 'var(--split)' }}
                 >
-                    <ChevronsLeftRight className="size-5" />
+                    {/* Grip lines, the way a slider knob is ridged so a thumb can find it. */}
+                    <span className="flex gap-1">
+                        <span className="bg-ink/40 h-4 w-0.5 rounded-full" />
+                        <span className="bg-ink/40 h-4 w-0.5 rounded-full" />
+                    </span>
                 </span>
             </div>
             <figcaption className="mt-3 flex flex-wrap items-baseline justify-between gap-x-4">
@@ -84,9 +87,9 @@ export function BeforeAfter({ title, items }: { title: string; items: Showcase[]
     if (items.length === 0) return null;
 
     return (
-        <section id="sebelum-sesudah" className="bg-brand-2 text-paper relative scroll-mt-0 px-4 py-20 sm:px-8 md:py-28">
-            <div className="mx-auto max-w-[1400px]">
-                <h2 className="poster text-[clamp(2.5rem,5.5vw,5rem)]">{title}</h2>
+        <section id="sebelum-sesudah" className="bg-brand-2 text-paper relative scroll-mt-0 px-5 py-20 sm:px-8 md:py-28">
+            <div className="mx-auto max-w-[1240px]">
+                <h2 className="poster text-[clamp(2rem,4vw,3.5rem)]">{title}</h2>
                 <div className={`mt-10 grid gap-10 md:mt-14 ${items.length === 1 ? 'max-w-4xl' : 'md:grid-cols-2 md:gap-6'}`}>
                     {items.map((item) => (
                         <Slider key={item.id} item={item} />

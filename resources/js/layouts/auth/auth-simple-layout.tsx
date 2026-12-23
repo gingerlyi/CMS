@@ -2,7 +2,6 @@ import InputError from '@/components/input-error';
 import { Wordmark } from '@/components/ui/poster-type';
 import { type SharedData } from '@/types';
 import { Link, usePage } from '@inertiajs/react';
-import { ArrowLeft } from 'lucide-react';
 
 interface AuthLayoutProps {
     children: React.ReactNode;
@@ -47,7 +46,7 @@ export default function AuthSimpleLayout({ children, title, description }: AuthL
                         href={route('home')}
                         className="text-muted-foreground hover:text-foreground mt-8 inline-flex items-center gap-2 border-t pt-4 text-sm transition-colors"
                     >
-                        <ArrowLeft className="size-4" /> Kembali ke website
+                        Kembali ke website
                     </Link>
                 </div>
             </div>

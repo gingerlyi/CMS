@@ -8,6 +8,14 @@
 
 /* Self-hosted so the first paint does not wait on another server. Browsers only download the weights a page uses. */
 /* Headlines: the condensed cut of Saira, the family the logo's name is set in. */
+/* Headlines: Saira at its normal width, semibold. Rounder and friendlier than the condensed cut. */
+@font-face {
+    font-family: 'Saira';
+    font-weight: 600;
+    font-display: swap;
+    src: url('/fonts/saira-600.woff2') format('woff2');
+}
+/* The shop name beside the logo. */
 @font-face {
     font-family: 'Saira Condensed';
     font-weight: 700;
@@ -38,14 +46,6 @@
     font-display: swap;
     src: url('/fonts/ibm-plex-sans-700.woff2') format('woff2');
 }
-/* Heavy, slanted and square like the letters in the CMS logo; only for the shop name. */
-@font-face {
-    font-family: 'Saira';
-    font-style: italic;
-    font-weight: 800;
-    font-display: swap;
-    src: url('/fonts/saira-800-italic.woff2') format('woff2');
-}
 @font-face {
     font-family: 'IBM Plex Mono';
     font-weight: 500;
@@ -56,7 +56,7 @@
 @theme {
     --font-sans: 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
     --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    --font-display: 'Saira Condensed', 'Arial Narrow', Impact, sans-serif;
+    --font-display: 'Saira', ui-sans-serif, system-ui, sans-serif;
 
     --radius-lg: var(--radius);
     --radius-md: calc(var(--radius) - 2px);
@@ -110,7 +110,8 @@
     --color-brand-2: var(--brand-2);
     --color-signal: var(--signal);
     /* Landing page neutrals: work-sheet grey and near-black, so the logo's red and navy do the talking. */
-    --color-paper: #efefea;
+    /* A soft blue-grey taken from the logo's navy, so light sections feel cool and calm. */
+    --color-paper: #f2f5f8;
     --color-ink: #0e1013;
 
     --animate-fill: fill linear both;
@@ -125,20 +126,18 @@
 /* Headline type on the landing page. */
 @utility poster {
     font-family: var(--font-display);
-    font-weight: 700;
-    line-height: 0.95;
-    letter-spacing: 0;
-    text-transform: uppercase;
+    font-weight: 600;
+    line-height: 1.08;
+    letter-spacing: -0.02em;
     text-wrap: balance;
 }
 
-/* The shop name, set like the logo. */
+/* The shop name beside the logo: upright, in the headline face, sized to sit as one block with the mark. */
 @utility logotype {
-    font-family: 'Saira', var(--font-display);
-    font-style: italic;
-    font-weight: 800;
-    line-height: 1;
-    letter-spacing: -0.01em;
+    font-family: 'Saira Condensed', var(--font-display);
+    font-weight: 700;
+    line-height: 1.05;
+    letter-spacing: 0.02em;
     text-transform: uppercase;
 }
 

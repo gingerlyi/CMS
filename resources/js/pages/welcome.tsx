@@ -1,7 +1,6 @@
-import { CoverFlowCarousel } from '@/components/ui/3-d-coverflow-carousel';
 import { BeforeAfter } from '@/components/ui/before-after';
-import { DottedGlobe, type GlobeHandle } from '@/components/ui/dotted-globe';
-import { field, fieldLabel, Logo, tornEdge, wipe, Wordmark } from '@/components/ui/poster-type';
+import { field, fieldLabel, Logo, Printer, tornEdge, wipe, Wordmark } from '@/components/ui/poster-type';
+import { BenchBackdrop, RepairScene, type RepairStage } from '@/components/ui/repair-scene';
 import {
     MobileNav,
     MobileNavHeader,
@@ -20,51 +19,21 @@ import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import {
-    AirVent,
-    CheckCircle2,
-    ClipboardList,
-    ExternalLink,
-    Laptop,
-    LoaderCircle,
-    MapPin,
-    MessageCircle,
-    Minus,
-    Navigation,
-    Plus,
-    Refrigerator,
-    Smartphone,
-    Tv,
-    WashingMachine,
-    Wrench,
-    X,
-    type LucideIcon,
-} from 'lucide-react';
-import {
     useCallback,
     useEffect,
     useMemo,
     useRef,
     useState,
     type ComponentProps,
-    type CSSProperties,
     type FormEventHandler,
     type MouseEvent,
+    type ReactNode,
 } from 'react';
 
 gsap.registerPlugin(ScrollTrigger);
 
-const icons: [RegExp, LucideIcon][] = [
-    [/kulkas|freezer|lemari es/i, Refrigerator],
-    [/\bac\b|pendingin/i, AirVent],
-    [/\btv\b|televisi|audio/i, Tv],
-    [/mesin cuci/i, WashingMachine],
-    [/laptop|komputer|\bpc\b/i, Laptop],
-    [/\bhp\b|handphone|smartphone|gadget|tablet/i, Smartphone],
-];
-const iconFor = (text: string) => icons.find(([re]) => re.test(text))?.[1] ?? Wrench;
-
-// The fast-out ease every hover on this page shares.
-const snap = 'ease-[cubic-bezier(0.16,1,0.3,1)]';
+const shell = 'mx-auto w-full max-w-[1240px]';
+const primaryButton = `${wipe} bg-brand before:bg-ink inline-flex items-center justify-center rounded-full px-6 py-3 text-[15px] font-semibold whitespace-nowrap text-white`;
 
 function scrollToSection(path: string) {
     if (path === '/') window.scrollTo({ top: 0, behavior: scrollMotion() });
@@ -92,20 +61,20 @@ function SectionLink({ to, ...props }: { to: string } & ComponentProps<'a'>) {
     );
 }
 
-function SiteNav({ settings }: { settings: SiteSettings }) {
+function SiteNav({ settings, hasWork }: { settings: SiteSettings; hasWork: boolean }) {
     const { auth } = usePage<SharedData>().props;
     const [active, setActive] = useState('');
     const [menuOpen, setMenuOpen] = useState(false);
     const items = [
         { name: 'Tentang', link: '/tentang' },
-        { name: 'Hasil', link: '/hasil' },
+        ...(hasWork ? [{ name: 'Hasil', link: '/hasil' }] : []),
         { name: 'Harga', link: '/layanan' },
         { name: 'Cara Kerja', link: '/cara-kerja' },
         ...(settings.latitude !== null ? [{ name: 'Lokasi', link: '/lokasi' }] : []),
         { name: 'Cek Nota', link: '/cek' },
         ...(auth.user ? [{ name: 'Dashboard', link: '/dashboard' }] : []),
     ];
-    const pill = `${wipe} bg-brand before:bg-ink items-center rounded-sm font-semibold whitespace-nowrap text-white`;
+    const pill = `${wipe} bg-brand before:bg-ink items-center rounded-full font-semibold whitespace-nowrap text-white`;
     const closeMenu = useCallback(() => setMenuOpen(false), []);
 
     const follow = (e: MouseEvent<HTMLAnchorElement>, link: string) => {
@@ -138,7 +107,7 @@ function SiteNav({ settings }: { settings: SiteSettings }) {
         <>
             <Navbar>
                 <NavBody>
-                    <SectionLink to="/" className="min-w-0 rounded-sm pr-2">
+                    <SectionLink to="/" className="min-w-0 rounded-[10px] pr-2">
                         {wordmark}
                     </SectionLink>
                     <NavItems items={items} active={active} onItemClick={follow} />
@@ -201,16 +170,12 @@ function SiteNav({ settings }: { settings: SiteSettings }) {
                                         href={`https://wa.me/${settings.whatsapp}`}
                                         target="_blank"
                                         rel="noreferrer"
-                                        className="flex items-center gap-2"
+                                        className="block hover:text-white"
                                     >
-                                        <MessageCircle className="size-3.5 shrink-0" /> +{settings.whatsapp}
+                                        WhatsApp +{settings.whatsapp}
                                     </a>
                                 )}
-                                {settings.address && (
-                                    <p className="flex items-start gap-2">
-                                        <MapPin className="mt-px size-3.5 shrink-0" /> {settings.address}
-                                    </p>
-                                )}
+                                {settings.address && <p>{settings.address}</p>}
                             </div>
                         )}
                     </div>
@@ -220,108 +185,118 @@ function SiteNav({ settings }: { settings: SiteSettings }) {
     );
 }
 
-function Hero({ settings, slides }: { settings: SiteSettings; slides: { src: string; title: string }[] }) {
-    const c = settings.content;
-    const [slide, setSlide] = useState(0);
+// Title on the left, a line of context on the right: every section opens the same way.
+function SectionHead({ title, children }: { title: string; children?: ReactNode }) {
+    return (
+        <div className="grid gap-4 lg:grid-cols-12 lg:items-end lg:gap-8">
+            <h2 className="poster text-[clamp(2rem,4vw,3.5rem)] lg:col-span-7">{title}</h2>
+            {children && <div className="max-w-[44ch] text-[15px] leading-relaxed opacity-70 lg:col-span-4 lg:col-start-9 lg:pb-1.5">{children}</div>}
+        </div>
+    );
+}
 
-    useEffect(() => {
-        if (slides.length < 2) return;
-        const timer = window.setInterval(() => setSlide((current) => (current + 1) % slides.length), 6000);
-        return () => window.clearInterval(timer);
-    }, [slides.length]);
+const stageNames = ['Dibongkar', 'Dicek dan diperbaiki', 'Normal lagi'];
+
+// The opening: a broken phone in pieces. Scrolling through it puts the phone back together and the screen comes on.
+function Hero({ settings }: { settings: SiteSettings }) {
+    const c = settings.content;
+    const track = useRef<HTMLElement>(null);
+    const bar = useRef<HTMLSpanElement>(null);
+    const hint = useRef<HTMLParagraphElement>(null);
+    const [stage, setStage] = useState<RepairStage>(0);
+    const onProgress = useCallback((p: number) => {
+        if (bar.current) bar.current.style.transform = `scaleX(${p})`;
+        if (hint.current) hint.current.style.opacity = String(Math.max(0, 1 - p * 8));
+    }, []);
     // One sentence per line, so the title breaks where a person would break it.
     const lines = settings.hero_title.match(/[^.?!]+[.?!]*/g)?.map((line) => line.trim()) ?? [settings.hero_title];
 
     return (
-        // Stays pinned while the next sections slide over it. Skipped on very short screens, where it wouldn't fit.
-        <section
-            id="top"
-            className="bg-brand-2 relative isolate flex h-[100svh] min-h-[560px] flex-col overflow-hidden text-white [@media(min-height:560px)]:sticky [@media(min-height:560px)]:top-0"
-        >
-            {slides.length > 0 && (
-                <div data-hero-photo className="pointer-events-none absolute inset-0 -z-10">
-                    {slides.map((image, i) => (
-                        <img
-                            key={image.src}
-                            src={image.src}
-                            alt=""
-                            className={`absolute inset-0 size-full object-cover transition-opacity duration-[1500ms] ${i === slide ? 'opacity-100' : 'opacity-0'}`}
-                        />
-                    ))}
-                    {/* Darkest behind the centred text so it reads on any photo; the edges let the work show through. */}
-                    <div className="bg-brand-2/75 absolute inset-0" />
-                    <div className="absolute inset-0 bg-[radial-gradient(60%_55%_at_50%_50%,var(--brand-2),transparent)] opacity-80" />
-                    <div className="from-brand-2 absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t to-transparent" />
-                </div>
-            )}
-            <div data-hero-dim aria-hidden className="bg-brand-2 pointer-events-none absolute inset-0 z-20 opacity-0" />
+        <section id="top" ref={track} className="bg-brand-2 relative h-svh text-white motion-safe:h-[260svh]">
+            <div className="sticky top-0 isolate flex h-svh min-h-[600px] flex-col justify-end overflow-hidden">
+                <BenchBackdrop light="bg-[radial-gradient(45%_55%_at_70%_45%,rgb(255_255_255/0.14),transparent_70%)] max-lg:bg-[radial-gradient(70%_45%_at_50%_30%,rgb(255_255_255/0.14),transparent_70%)]" />
+                <RepairScene
+                    track={track}
+                    shift
+                    logoUrl={settings.logo_url}
+                    brand={settings.primary_color}
+                    navy={settings.secondary_color}
+                    onStage={setStage}
+                    onProgress={onProgress}
+                    className="absolute inset-0 -z-10"
+                />
+                {/* Keeps the words readable where the phone passes behind them on small screens. */}
+                <div
+                    aria-hidden
+                    className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-2/3 bg-gradient-to-t from-[#0f151c] via-[#0f151c]/70 to-transparent lg:hidden"
+                />
 
-            <div
-                data-hero
-                className="relative z-10 mx-auto flex w-full max-w-[1400px] flex-1 flex-col items-center justify-center px-5 pt-24 pb-14 text-center sm:px-8 lg:px-12"
-            >
-                <div className="flex max-w-5xl flex-col items-center">
-                    <h1 className="poster text-[clamp(2.6rem,6.4vw,6rem)] leading-[0.92]">
-                        {lines.map((line, i) => (
-                            <span key={i} className="block overflow-hidden pt-[0.04em]">
-                                <span data-hero-line className="inline-block">
-                                    {line}
+                <div className={`${shell} grid gap-8 px-5 pb-8 sm:px-8 sm:pb-12 lg:h-full lg:grid-cols-12 lg:content-center lg:pb-0`}>
+                    <div className="lg:col-span-6">
+                        <h1 className="poster text-[clamp(2.6rem,5.6vw,5.25rem)]">
+                            {lines.map((line, i) => (
+                                <span key={i} className="block overflow-hidden pb-[0.06em]">
+                                    <span data-hero-line className="inline-block">
+                                        {line}
+                                    </span>
                                 </span>
-                            </span>
-                        ))}
-                    </h1>
-
-                    {settings.hero_subtitle && (
-                        <p data-hero-meta-item className="mt-6 max-w-[54ch] text-base leading-relaxed text-white/70 sm:text-lg">
-                            {settings.hero_subtitle}
-                        </p>
-                    )}
-
-                    <div data-hero-meta-item className="mt-9 flex flex-wrap justify-center gap-3">
-                        <SectionLink
-                            to="/pesan"
-                            className={`${wipe} bg-brand hover:text-ink inline-flex items-center rounded-sm px-7 py-3.5 text-[15px] font-semibold whitespace-nowrap text-white before:bg-white`}
-                        >
-                            {c.hero_order}
-                        </SectionLink>
-                        <SectionLink
-                            to="/tentang"
-                            className="inline-flex items-center rounded-sm border border-white/30 px-7 py-3.5 text-[15px] font-semibold whitespace-nowrap transition-colors duration-300 hover:border-white hover:bg-white/10"
-                        >
-                            {c.hero_more}
-                        </SectionLink>
+                            ))}
+                        </h1>
+                        {settings.hero_subtitle && (
+                            <p data-hero-meta className="mt-5 max-w-[46ch] text-base leading-relaxed text-white/75 sm:text-lg">
+                                {settings.hero_subtitle}
+                            </p>
+                        )}
+                        <div data-hero-meta className="mt-8 flex flex-wrap gap-3">
+                            <SectionLink to="/pesan" className={`${primaryButton} hover:text-ink before:bg-white sm:px-7 sm:py-3.5`}>
+                                {c.hero_order}
+                            </SectionLink>
+                            <SectionLink
+                                to="/layanan"
+                                className="inline-flex items-center rounded-full border border-white/35 px-6 py-3 text-[15px] font-semibold whitespace-nowrap transition-colors duration-300 hover:bg-white hover:text-black sm:px-7 sm:py-3.5"
+                            >
+                                Lihat harga
+                            </SectionLink>
+                        </div>
                     </div>
+                </div>
+
+                {/* Where the repair is, along the bottom. Hidden from screen readers: the phone is decoration. */}
+                <div data-hero-meta aria-hidden className={`${shell} px-5 pb-6 sm:px-8 lg:absolute lg:inset-x-0 lg:bottom-8 lg:pb-0`}>
+                    <div className="relative h-px bg-white/20">
+                        <span ref={bar} className="bg-brand absolute inset-0 origin-left scale-x-0" />
+                    </div>
+                    <ol className="mt-3 flex justify-between gap-4 text-sm">
+                        {stageNames.map((name, i) => (
+                            <li
+                                key={name}
+                                className={`transition-colors duration-500 ${i === stage ? 'text-white' : 'text-white/40'} ${i === 1 ? 'max-sm:hidden' : ''}`}
+                            >
+                                {name}
+                            </li>
+                        ))}
+                    </ol>
+                    <p ref={hint} className="mt-4 text-sm text-white/55 motion-reduce:hidden max-lg:hidden">
+                        Gulir pelan-pelan untuk melihat perbaikannya.
+                    </p>
                 </div>
             </div>
-
-            {slides.length > 1 && (
-                // What the photo behind shows, and where the slideshow is.
-                <div data-hero-meta-item className="relative z-10 flex flex-col items-center gap-2.5 px-5 pb-7">
-                    <div className="flex gap-1.5" aria-hidden>
-                        {slides.map((image, i) => (
-                            <span
-                                key={image.src}
-                                className={`h-0.5 rounded-full transition-all duration-500 ${i === slide ? 'w-8 bg-white' : 'w-3 bg-white/30'}`}
-                            />
-                        ))}
-                    </div>
-                    <p className="truncate text-xs text-white/55">{slides[slide].title}</p>
-                </div>
-            )}
         </section>
     );
 }
 
-// What the shop is about, then the bench itself.
+// What the shop is about, beside the bench where the work happens.
 function About({ text, title, image }: { text: string; title: string; image: string }) {
     return (
-        <section id="tentang" className="bg-paper text-ink relative scroll-mt-0 px-4 py-20 sm:px-8 md:py-32">
-            <div className="mx-auto max-w-[1400px]">
-                <p className="max-w-[32ch] text-[clamp(1.75rem,3.6vw,3.25rem)] leading-[1.12] font-medium tracking-[-0.02em] text-balance">{text}</p>
+        <section id="tentang" className="scroll-mt-0 px-5 py-20 sm:px-8 md:py-28">
+            <div className={`${shell} grid gap-10 lg:grid-cols-12 lg:items-center lg:gap-8`}>
+                <p className="text-[clamp(1.5rem,2.6vw,2.25rem)] leading-[1.25] font-medium tracking-[-0.015em] text-balance lg:col-span-5">{text}</p>
                 {image && (
-                    <figure className="mt-12 md:mt-20">
-                        <img src={image} alt={title} loading="lazy" className="aspect-[4/3] w-full object-cover sm:aspect-[21/9]" />
-                        <figcaption className="poster mt-4 text-[clamp(1.5rem,2.6vw,2.25rem)]">{title}</figcaption>
+                    <figure className="lg:col-span-6 lg:col-start-7">
+                        <div className="overflow-hidden rounded-[20px]">
+                            <img data-parallax src={image} alt={title} loading="lazy" className="aspect-[4/3] w-full scale-[1.12] object-cover" />
+                        </div>
+                        <figcaption className="text-ink/60 mt-3 text-sm">{title}</figcaption>
                     </figure>
                 )}
             </div>
@@ -329,140 +304,150 @@ function About({ text, title, image }: { text: string; title: string; image: str
     );
 }
 
-// The catalog as a printed price list. Rows are the buttons; on desktop a photo of the hovered job follows the cursor.
+// Jobs that came in broken and went home working, each with what was wrong and what was done.
+function Work({ title, cta, items, onCta }: { title: string; cta: string; items: Showcase[]; onCta: () => void }) {
+    if (items.length === 0) return null;
+
+    return (
+        <section id="hasil" className="bg-paper scroll-mt-0 px-5 py-20 sm:px-8 md:py-28">
+            <div className={shell}>
+                <SectionHead title={title} />
+                <ul className="mt-10 grid gap-5 sm:grid-cols-2 md:mt-14 lg:grid-cols-3">
+                    {items.map((item) => (
+                        <li key={item.id} className="border-ink/10 overflow-hidden rounded-[18px] border bg-white">
+                            <figure>
+                                {item.image_url && (
+                                    <div className="overflow-hidden">
+                                        <img
+                                            src={item.image_url}
+                                            alt={item.title}
+                                            loading="lazy"
+                                            className="aspect-[4/3] w-full object-cover transition-transform duration-700 ease-out hover:scale-[1.03]"
+                                        />
+                                    </div>
+                                )}
+                                <figcaption className="p-5 sm:p-6">
+                                    <h3 className="text-xl leading-snug font-semibold">{item.title}</h3>
+                                    {item.subtitle && <p className="text-brand mt-0.5 text-[15px] font-medium">{item.subtitle}</p>}
+                                    {item.description && <p className="text-ink/65 mt-2 text-[15px] leading-relaxed">{item.description}</p>}
+                                </figcaption>
+                            </figure>
+                        </li>
+                    ))}
+                </ul>
+                <button
+                    type="button"
+                    onClick={onCta}
+                    className="border-ink/25 hover:bg-ink mt-12 rounded-full border px-6 py-3 text-[15px] font-semibold transition-colors duration-300 hover:text-white"
+                >
+                    {cta}
+                </button>
+            </div>
+        </section>
+    );
+}
+
+// The price list, like the board on the shop wall: a photo of the job, what it covers, and where the price starts.
+// Picking a row fills it into the order form.
 function PriceList({ settings, services, onOrder }: { settings: SiteSettings; services: Service[]; onOrder: (id: number) => void }) {
     const c = settings.content;
     const categories = useMemo(() => ['Semua', ...new Set(services.map((s) => s.category))], [services]);
     const [category, setCategory] = useState('Semua');
     const shown = category === 'Semua' ? services : services.filter((s) => s.category === category);
-    const withPhoto = services.filter((s) => s.image_url);
-
     const list = useRef<HTMLUListElement>(null);
-    const photo = useRef<HTMLDivElement>(null);
-    const follow = useRef<{ x: gsap.QuickToFunc; y: gsap.QuickToFunc } | null>(null);
-    const [hovered, setHovered] = useState<number | null>(null);
-    // Photos only start downloading on the first hover.
-    const [armed, setArmed] = useState(false);
-
-    useEffect(() => {
-        follow.current = {
-            x: gsap.quickTo(photo.current, 'x', { duration: 0.6, ease: 'power3' }),
-            y: gsap.quickTo(photo.current, 'y', { duration: 0.6, ease: 'power3' }),
-        };
-    }, []);
 
     const pick = (next: string) => {
         setCategory(next);
         if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
         requestAnimationFrame(() =>
-            gsap.fromTo(
-                list.current?.querySelectorAll('button') ?? [],
-                { y: 24, opacity: 0 },
-                { y: 0, opacity: 1, duration: 0.5, stagger: 0.04, ease: 'expo.out', overwrite: true },
-            ),
+            gsap.fromTo(list.current?.children ?? [], { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.45, stagger: 0.03, ease: 'power2.out' }),
         );
     };
 
     return (
-        <section id="layanan" className="bg-brand-2 relative scroll-mt-0 px-4 py-20 text-white sm:px-8 md:py-28">
-            <div className="mx-auto max-w-[1400px]">
-                <div className="grid gap-5 md:grid-cols-12 md:items-end">
-                    <h2 className="poster text-[clamp(2.5rem,5.5vw,5rem)] md:col-span-8">{c.services_title}</h2>
-                    <p className="max-w-[40ch] text-[15px] leading-snug text-white/75 md:col-span-4 md:pb-2">{c.services_text}</p>
-                </div>
+        <section id="layanan" className="scroll-mt-0 px-5 py-20 sm:px-8 md:py-28">
+            <div className={shell}>
+                <SectionHead title={c.services_title}>{c.services_text}</SectionHead>
 
-                <div className="-mx-4 mt-8 flex gap-x-6 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:px-0 md:mt-12">
+                <div className="bg-paper mt-10 flex w-fit max-w-full gap-1 overflow-x-auto rounded-full p-1 [scrollbar-width:none]">
                     {categories.map((name) => (
                         <button
                             key={name}
                             type="button"
                             aria-pressed={name === category}
                             onClick={() => pick(name)}
-                            className={`shrink-0 border-b-2 pb-1.5 text-[15px] font-medium transition-colors ${name === category ? 'border-white text-white' : 'border-transparent text-white/55 hover:text-white'}`}
+                            className={`shrink-0 rounded-full px-4 py-2 text-[15px] font-medium transition-colors duration-300 ${name === category ? 'bg-brand-2 text-white' : 'text-ink/60 hover:text-ink'}`}
                         >
                             {name}
                         </button>
                     ))}
                 </div>
 
-                <ul
-                    ref={list}
-                    className="mt-4 border-b border-white/30"
-                    onMouseEnter={() => setArmed(true)}
-                    onMouseMove={(e) => {
-                        follow.current?.x(e.clientX + 28);
-                        follow.current?.y(e.clientY - 170);
-                    }}
-                    onMouseLeave={() => setHovered(null)}
-                >
+                <ul ref={list} className="border-ink/10 divide-ink/10 mt-5 divide-y rounded-[18px] border bg-white px-4 sm:px-6">
                     {shown.map((service) => (
-                        <li key={service.id} className="relative">
-                            <span aria-hidden className="absolute inset-x-0 top-0 h-px bg-white/30" />
+                        <li key={service.id}>
                             <button
                                 type="button"
-                                onMouseEnter={() => setHovered(service.id)}
                                 onClick={() => onOrder(service.id)}
-                                className="group before:bg-brand relative isolate grid w-full grid-cols-[1fr_auto] items-end gap-x-4 gap-y-1.5 py-5 text-left before:absolute before:-inset-x-4 before:inset-y-0 before:-z-10 before:origin-bottom before:scale-y-0 before:transition-transform before:duration-300 before:ease-[cubic-bezier(0.16,1,0.3,1)] hover:before:scale-y-100 sm:before:-inset-x-8 md:grid-cols-12 md:items-center md:gap-x-6 md:py-6"
+                                className="group grid w-full grid-cols-[64px_minmax(0,1fr)_auto] items-center gap-4 py-4 text-left sm:grid-cols-[96px_minmax(0,1fr)_auto_5rem] sm:gap-6 sm:py-5"
                             >
-                                <span className="text-[clamp(1.3rem,2.2vw,1.75rem)] leading-tight font-semibold md:col-span-4">{service.name}</span>
-                                <span className="text-[14px] leading-snug text-white/70 transition-colors group-hover:text-white max-md:order-3 max-md:col-span-2 md:col-span-5 md:text-[15px]">
-                                    {service.description}
+                                <span className="bg-paper block aspect-square overflow-hidden rounded-[12px]">
+                                    {service.image_url && (
+                                        <img
+                                            src={service.image_url}
+                                            alt=""
+                                            loading="lazy"
+                                            className="size-full object-cover transition-transform duration-500 group-hover:scale-105"
+                                        />
+                                    )}
                                 </span>
-                                <span className="text-right tabular-nums max-md:order-2 md:col-span-2">
-                                    {service.price_from > 0 && <span className="block text-xs text-white/60 group-hover:text-white/80">Mulai</span>}
-                                    <span className="block text-base font-semibold whitespace-nowrap sm:text-lg">
-                                        {service.price_from > 0 ? rupiah.format(service.price_from) : 'Tanya harga'}
+                                <span className="min-w-0">
+                                    <span className="decoration-brand block text-lg leading-snug font-semibold underline-offset-4 group-hover:underline">
+                                        {service.name}
                                     </span>
+                                    {service.description && (
+                                        <span className="text-ink/60 mt-0.5 line-clamp-2 block text-[15px] leading-snug">{service.description}</span>
+                                    )}
                                 </span>
-                                <span className="hidden justify-end text-sm font-semibold opacity-0 transition-opacity group-hover:opacity-100 md:flex">
+                                <span className="text-right whitespace-nowrap tabular-nums">
+                                    {service.price_from > 0 ? (
+                                        <>
+                                            <span className="text-ink/50 block text-xs">mulai</span>
+                                            <span className="block font-semibold sm:text-lg">{rupiah.format(service.price_from)}</span>
+                                        </>
+                                    ) : (
+                                        <span className="font-semibold">Tanya harga</span>
+                                    )}
+                                </span>
+                                <span className="text-brand hidden text-right text-sm font-semibold opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 sm:block">
                                     Pesan
                                 </span>
                             </button>
                         </li>
                     ))}
-                    {services.length === 0 && <li className="py-10 text-white/70">Belum ada layanan.</li>}
+                    {services.length === 0 && <li className="text-ink/60 py-10">Belum ada layanan.</li>}
                 </ul>
-            </div>
-
-            <div
-                ref={photo}
-                aria-hidden
-                className={`pointer-events-none fixed top-0 left-0 z-30 hidden h-80 w-64 overflow-hidden transition-[clip-path] duration-500 ${snap} [@media(hover:hover)_and_(min-width:1024px)]:block`}
-                style={{ clipPath: withPhoto.some((s) => s.id === hovered) ? 'inset(0)' : 'inset(50%)' }}
-            >
-                {armed &&
-                    withPhoto.map((s) => (
-                        <img
-                            key={s.id}
-                            src={s.image_url as string}
-                            alt=""
-                            className={`absolute inset-0 size-full object-cover transition-opacity duration-300 ${hovered === s.id ? 'opacity-100' : 'opacity-0'}`}
-                        />
-                    ))}
             </div>
         </section>
     );
 }
 
-// Customers' words as slips pinned up in the shop. Hidden until the admin has real ones to show.
+// Customers' own words. Hidden until the admin has real ones to show.
 function Testimonials({ title, items }: { title: string; items: Testimonial[] }) {
     if (items.length === 0) return null;
 
     return (
-        <section id="testimoni" className="bg-brand-2 relative scroll-mt-0 px-4 py-20 text-white sm:px-8 md:py-28">
-            <div className="mx-auto max-w-[1400px]">
-                <h2 className="poster text-[clamp(2.5rem,5.5vw,5rem)]">{title}</h2>
-                <ul className="mt-10 columns-1 gap-5 md:mt-14 md:columns-2 xl:columns-3">
-                    {items.map((t, i) => (
-                        <li key={t.id} className="mb-5 break-inside-avoid">
-                            <figure
-                                className={`bg-paper text-ink px-5 pt-6 pb-10 sm:px-7 ${i % 2 ? 'rotate-[0.6deg]' : '-rotate-[0.6deg]'}`}
-                                style={tornEdge}
-                            >
-                                <blockquote className="text-lg leading-snug font-medium [overflow-wrap:anywhere] sm:text-xl">{t.quote}</blockquote>
-                                <figcaption className="border-ink/40 mt-5 border-t border-dashed pt-3 [overflow-wrap:anywhere]">
-                                    <span className="poster block text-[1.6rem]">{t.name}</span>
-                                    {t.device && <span className="text-ink/60 mt-1 block text-sm">{t.device}</span>}
+        <section id="testimoni" className="scroll-mt-0 px-5 py-20 sm:px-8 md:py-28">
+            <div className={shell}>
+                <SectionHead title={title} />
+                <ul className="mt-10 grid gap-5 md:mt-14 md:grid-cols-2 lg:grid-cols-3">
+                    {items.map((t) => (
+                        <li key={t.id} className="border-ink/10 bg-paper rounded-[18px] border p-6 sm:p-7">
+                            <figure>
+                                <blockquote className="text-lg leading-relaxed [overflow-wrap:anywhere]">“{t.quote}”</blockquote>
+                                <figcaption className="mt-4 text-[15px] [overflow-wrap:anywhere]">
+                                    <span className="font-semibold">{t.name}</span>
+                                    {t.device && <span className="text-ink/55 block text-sm">{t.device}</span>}
                                 </figcaption>
                             </figure>
                         </li>
@@ -473,147 +458,84 @@ function Testimonials({ title, items }: { title: string; items: Testimonial[] })
     );
 }
 
-// Dotted globe with the shop marker; clicking it flies in and opens the detailed map.
+// Address, a map, and directions from wherever the visitor is.
 function LocationSection({ settings, lat, lng }: { settings: SiteSettings; lat: number; lng: number }) {
     const c = settings.content;
-    const globe = useRef<GlobeHandle>(null);
-    const mapRef = useRef<HTMLDivElement>(null);
-    const [focused, setFocused] = useState(false);
-    const [showMap, setShowMap] = useState(false);
-    const directions = `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`;
-    const openInMaps = `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;
-
-    useEffect(() => {
-        if (showMap)
-            gsap.fromTo(
-                mapRef.current,
-                { clipPath: 'circle(0% at 50% 50%)' },
-                { clipPath: 'circle(75% at 50% 50%)', duration: 0.9, ease: 'power3.out' },
-            );
-    }, [showMap]);
-
-    // Shrink the map back into the marker, then let the globe zoom out.
-    const close = () =>
-        gsap.to(mapRef.current, {
-            clipPath: 'circle(0% at 50% 50%)',
-            duration: 0.6,
-            ease: 'power3.in',
-            onComplete: () => {
-                setShowMap(false);
-                setFocused(false);
-            },
-        });
-
-    useEffect(() => {
-        if (!showMap) return;
-        const onKey = (e: KeyboardEvent) => {
-            if (e.key === 'Escape') close();
-        };
-        window.addEventListener('keydown', onKey);
-        return () => window.removeEventListener('keydown', onKey);
-    }, [showMap]);
 
     return (
-        <section id="lokasi" className="bg-brand-2 relative scroll-mt-0 overflow-hidden px-4 py-20 text-white sm:px-8 md:py-28">
-            <div className="relative mx-auto grid w-full max-w-[1400px] items-center gap-10 lg:grid-cols-[1fr_1.1fr]">
-                <div>
-                    <h2 className="poster text-[clamp(2.5rem,5.5vw,5rem)]">{c.location_title}</h2>
-                    <div>
-                        <p className="mt-5 max-w-[42ch] text-base leading-snug text-white/75 sm:text-lg">{c.location_text}</p>
-                        {settings.address && (
-                            <p className="mt-6 flex items-start gap-3 border-t border-white/25 pt-4 text-[15px]">
-                                <MapPin className="mt-0.5 size-4 shrink-0" /> {settings.address}
-                            </p>
-                        )}
-                        <div className="mt-6 flex flex-wrap gap-2">
-                            <button
-                                type="button"
-                                onClick={() => (showMap ? close() : setFocused(true))}
-                                disabled={focused && !showMap}
-                                className={`${wipe} before:bg-brand inline-flex items-center gap-2 bg-white px-4 py-3 text-sm font-semibold text-black hover:text-white disabled:opacity-60 sm:px-6 sm:text-base`}
-                            >
-                                <MapPin className="size-4" /> {showMap ? 'Kembali ke globe' : 'Lihat lokasi'}
-                            </button>
-                            <a
-                                href={directions}
-                                target="_blank"
-                                rel="noreferrer"
-                                className={`${wipe} inline-flex items-center gap-2 border border-white/60 px-4 py-3 text-sm font-semibold before:bg-white hover:text-black sm:px-6 sm:text-base`}
-                            >
-                                <Navigation className="size-4" /> Petunjuk arah
-                            </a>
-                        </div>
+        <section id="lokasi" className="scroll-mt-0 px-5 py-20 sm:px-8 md:py-28">
+            <div className={`${shell} grid gap-10 lg:grid-cols-12 lg:gap-8`}>
+                <div className="lg:col-span-4">
+                    <h2 className="poster text-[clamp(2rem,4vw,3.5rem)]">{c.location_title}</h2>
+                    <p className="text-ink/70 mt-4 max-w-[40ch] text-[15px] leading-relaxed">{c.location_text}</p>
+                    {settings.address && <p className="mt-6 text-lg leading-snug">{settings.address}</p>}
+                    <div className="mt-6 flex flex-wrap gap-2">
+                        <a
+                            href={`https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`}
+                            target="_blank"
+                            rel="noreferrer"
+                            className={primaryButton}
+                        >
+                            Petunjuk arah
+                        </a>
+                        <a
+                            href={`https://www.google.com/maps/search/?api=1&query=${lat},${lng}`}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="border-ink/25 hover:bg-ink inline-flex items-center rounded-full border px-6 py-3 text-[15px] font-semibold transition-colors duration-300 hover:text-white"
+                        >
+                            Buka di Google Maps
+                        </a>
                     </div>
                 </div>
-
-                <div className="relative mx-auto aspect-square w-full max-w-[600px]">
-                    <DottedGlobe
-                        ref={globe}
-                        lat={lat}
-                        lng={lng}
-                        label={settings.site_name}
-                        focused={focused}
-                        onMarkerClick={() => setFocused(true)}
-                        onFocusComplete={() => setShowMap(true)}
-                        className="absolute inset-0 size-full"
+                <div className="bg-paper aspect-[4/3] overflow-hidden rounded-[20px] sm:aspect-[16/10] lg:col-span-8">
+                    <iframe
+                        title={`Lokasi ${settings.site_name}`}
+                        src={`https://maps.google.com/maps?q=${lat},${lng}&z=${Number(c.map_zoom) || 16}&output=embed`}
+                        className="size-full"
+                        loading="lazy"
+                        referrerPolicy="no-referrer-when-downgrade"
                     />
-
-                    {!focused && (
-                        <div className="bg-brand-2 absolute right-0 bottom-0 flex flex-col border border-white/30">
-                            <button
-                                type="button"
-                                aria-label="Perbesar"
-                                onClick={() => globe.current?.zoomBy(1.5)}
-                                className="grid size-10 place-items-center transition-colors hover:bg-white hover:text-black"
-                            >
-                                <Plus className="size-4" />
-                            </button>
-                            <button
-                                type="button"
-                                aria-label="Perkecil"
-                                onClick={() => globe.current?.zoomBy(1 / 1.5)}
-                                className="grid size-10 place-items-center border-t border-white/30 transition-colors hover:bg-white hover:text-black"
-                            >
-                                <Minus className="size-4" />
-                            </button>
-                        </div>
-                    )}
-
-                    {showMap && (
-                        <div
-                            ref={mapRef}
-                            className="absolute inset-0 overflow-hidden border border-white/30 bg-neutral-900"
-                            style={{ clipPath: 'circle(0% at 50% 50%)' }}
-                        >
-                            <iframe
-                                title={`Lokasi ${settings.site_name}`}
-                                src={`https://maps.google.com/maps?q=${lat},${lng}&z=${Number(c.map_zoom) || 16}&output=embed`}
-                                className="size-full"
-                                loading="lazy"
-                                referrerPolicy="no-referrer-when-downgrade"
-                            />
-                            <div className="absolute inset-x-2 top-2 flex items-center justify-between gap-2">
-                                <button
-                                    type="button"
-                                    onClick={close}
-                                    className="inline-flex items-center gap-1.5 bg-black px-3 py-2 text-xs font-semibold transition-colors hover:bg-white hover:text-black"
-                                >
-                                    <X className="size-3.5" /> Tutup peta
-                                </button>
-                                <a
-                                    href={openInMaps}
-                                    target="_blank"
-                                    rel="noreferrer"
-                                    className="bg-brand inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold transition-colors hover:bg-black"
-                                >
-                                    Buka di Google Maps <ExternalLink className="size-3.5" />
-                                </a>
-                            </div>
-                        </div>
-                    )}
                 </div>
             </div>
         </section>
+    );
+}
+
+function Footer({ settings }: { settings: SiteSettings }) {
+    return (
+        <footer className="bg-brand-2 px-5 pt-14 pb-8 text-white sm:px-8">
+            <div className={`${shell} grid gap-8 md:grid-cols-12`}>
+                <div className="md:col-span-5">
+                    <p className="logotype text-lg">{settings.site_name}</p>
+                    <p className="mt-3 max-w-[40ch] text-sm leading-relaxed text-white/60">{settings.content.seo_text}</p>
+                </div>
+                <div className="space-y-2 text-sm text-white/80 md:col-span-4">
+                    {settings.whatsapp && (
+                        <a
+                            href={`https://wa.me/${settings.whatsapp}`}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="block hover:text-white hover:underline"
+                        >
+                            WhatsApp +{settings.whatsapp}
+                        </a>
+                    )}
+                    {settings.address && <p className="leading-snug">{settings.address}</p>}
+                </div>
+                <div className="space-y-2 text-sm text-white/80 md:col-span-3">
+                    <SectionLink to="/pesan" className="block hover:text-white hover:underline">
+                        Pesan servis
+                    </SectionLink>
+                    <Link href={route('track')} className="block hover:text-white hover:underline">
+                        Cek status nota
+                    </Link>
+                </div>
+            </div>
+            <p className={`${shell} mt-12 border-t border-white/15 pt-6 text-xs text-white/45`}>
+                © {new Date().getFullYear()} {settings.site_name}
+            </p>
+        </footer>
     );
 }
 
@@ -622,16 +544,6 @@ export default function Welcome({ services, showcases, testimonials }: { service
     const c = settings.content;
     const steps = [1, 2, 3].map((n) => ({ title: c[`step${n}_title`], text: c[`step${n}_text`] }));
     const [sentNota, setSentNota] = useState<number | null>(null);
-    // Every photo of the work there is, for the hero slideshow.
-    const slides = useMemo(() => {
-        const all = [
-            ...showcases.map((s) => ({ src: s.image_url, title: s.title })),
-            { src: settings.scroll_image_url, title: c.scroll_title },
-            ...services.map((s) => ({ src: s.image_url, title: s.name })),
-        ].filter((img): img is { src: string; title: string } => !!img.src);
-        return all.filter((img, i) => all.findIndex((other) => other.src === img.src) === i);
-    }, [showcases, services, settings.scroll_image_url, c.scroll_title]);
-
     const { data, setData, post, processing, errors, reset } = useForm({
         service_id: '',
         name: '',
@@ -698,17 +610,24 @@ export default function Welcome({ services, showcases, testimonials }: { service
     useEffect(() => {
         const mm = gsap.matchMedia();
         mm.add('(prefers-reduced-motion: no-preference)', () => {
-            // The hero builds itself up as the page opens: photo fades in, lines rise, then the rest and the bar.
+            // The opening: the photo settles and the title's lines rise into place.
             gsap.timeline({ defaults: { ease: 'expo.out' } })
-                .from('[data-hero-photo]', { scale: 1.08, opacity: 0, duration: 1.6, ease: 'power2.out' }, 0)
-                .from('[data-hero-line]', { yPercent: 110, duration: 1, stagger: 0.1 }, 0.1)
-                .from('[data-hero-meta-item]', { y: 18, opacity: 0, duration: 0.8, stagger: 0.08 }, 0.4)
+                .from('[data-hero-line]', { yPercent: 105, duration: 1.1, stagger: 0.09 }, 0.1)
+                .from('[data-hero-meta]', { y: 14, opacity: 0, duration: 0.8, stagger: 0.08 }, 0.5)
                 .from('[data-nav]', { yPercent: -160, duration: 0.8 }, 0.4);
 
-            // While the next section slides over the pinned hero: the text lifts and the picture dims.
-            gsap.timeline({ scrollTrigger: { start: 0, end: () => window.innerHeight, scrub: true }, defaults: { ease: 'none' } })
-                .to('[data-hero]', { y: () => -window.innerHeight * 0.14 }, 0)
-                .to('[data-hero-dim]', { opacity: 0.6 }, 0);
+            // Photos drift a little slower than the page, as if seen through a window.
+            gsap.utils.toArray<HTMLElement>('[data-parallax]').forEach((img) =>
+                gsap.fromTo(
+                    img,
+                    { yPercent: -5 },
+                    {
+                        yPercent: 5,
+                        ease: 'none',
+                        scrollTrigger: { trigger: img.parentElement, start: 'top bottom', end: 'bottom top', scrub: true },
+                    },
+                ),
+            );
 
             // The service slip feeds out of the slot in small steps, the way a receipt printer does.
             gsap.from('[data-ticket]', {
@@ -725,97 +644,74 @@ export default function Welcome({ services, showcases, testimonials }: { service
     }, []);
 
     return (
-        <div
-            className="bg-paper text-ink selection:bg-brand min-h-screen overflow-x-clip font-sans antialiased selection:text-white"
-            style={{ '--brand': settings.primary_color, '--brand-2': settings.secondary_color } as CSSProperties}
-        >
+        <div className="text-ink selection:bg-brand min-h-screen overflow-x-clip bg-white font-sans antialiased selection:text-white">
             <Head title={`${c.seo_title} | ${settings.site_name}`} />
 
-            <SiteNav settings={settings} />
+            <SiteNav settings={settings} hasWork={showcases.length > 0} />
 
-            {/* The hero stays pinned only for as long as the next section takes to cover it. */}
-            <div className="relative">
-                <Hero settings={settings} slides={slides} />
-                <div className="relative z-10">
-                    <About text={c.about_text} title={c.scroll_title} image={settings.scroll_image_url} />
-                </div>
-            </div>
-
-            <>
-                <CoverFlowCarousel
-                    id="hasil"
-                    className="scroll-mt-0"
-                    title={c.showcase_title}
-                    items={showcases.map((s) => {
-                        const Icon = iconFor(`${s.title} ${s.tag ?? ''}`);
-                        return {
-                            tag: s.tag,
-                            titleLine1: s.title,
-                            titleLine2: s.subtitle,
-                            desc: s.description,
-                            img: s.image_url,
-                            icon: <Icon />,
-                            ctaText: c.showcase_cta,
-                            ctaUrl: '/pesan',
-                        };
-                    })}
-                    onCtaClick={goToForm}
-                />
-
+            <main>
+                <Hero settings={settings} />
+                <About text={c.about_text} title={c.scroll_title} image={settings.scroll_image_url} />
+                <Work title={c.showcase_title} cta={c.showcase_cta} items={showcases} onCta={goToForm} />
                 <BeforeAfter title={c.compare_title} items={showcases.filter((s) => s.image_url && s.before_image_url)} />
-
                 <PriceList settings={settings} services={services} onOrder={orderService} />
-
                 <Steps id="cara-kerja" title={c.steps_title} steps={steps} />
-
                 <Testimonials title={c.testimonials_title} items={testimonials} />
 
-                <section id="pesan" className="text-ink relative scroll-mt-0 bg-white px-4 py-20 sm:px-8 md:py-28">
-                    <div className="mx-auto grid max-w-[1400px] gap-10 lg:grid-cols-12 lg:gap-8">
+                <section id="pesan" className="bg-paper text-ink relative scroll-mt-0 px-5 py-20 sm:px-8 md:py-28">
+                    <div className={`${shell} grid gap-10 lg:grid-cols-12 lg:gap-8`}>
                         <div className="lg:sticky lg:top-24 lg:col-span-6 lg:self-start">
-                            <h2 className="poster text-[clamp(2.5rem,5.5vw,5rem)]">{c.order_title}</h2>
+                            <h2 className="poster text-[clamp(2rem,4vw,3.5rem)]">{c.order_title}</h2>
                             <div>
-                                <p className="text-ink/75 mt-5 max-w-[40ch] text-base leading-snug sm:text-lg">{c.order_text}</p>
-                                <div className="border-ink/15 mt-6 space-y-2.5 border-t pt-4 text-[15px]">
+                                <p className="text-ink/70 mt-5 max-w-[40ch] text-base leading-relaxed sm:text-lg">{c.order_text}</p>
+                                {/* How else to reach the shop, for anyone who would rather not fill in a form. */}
+                                <dl className="border-ink/15 mt-8 grid gap-5 border-t pt-6 text-[15px] sm:grid-cols-2">
                                     {settings.whatsapp && (
-                                        <a
-                                            href={`https://wa.me/${settings.whatsapp}`}
-                                            target="_blank"
-                                            rel="noreferrer"
-                                            className="flex items-center gap-3 hover:underline"
-                                        >
-                                            <MessageCircle className="size-4 shrink-0" /> +{settings.whatsapp}
-                                        </a>
+                                        <div>
+                                            <dt className="text-ink/55 text-sm">WhatsApp</dt>
+                                            <dd className="mt-0.5">
+                                                <a
+                                                    href={`https://wa.me/${settings.whatsapp}`}
+                                                    target="_blank"
+                                                    rel="noreferrer"
+                                                    className="font-medium hover:underline"
+                                                >
+                                                    +{settings.whatsapp}
+                                                </a>
+                                            </dd>
+                                        </div>
                                     )}
                                     {settings.address && (
-                                        <p className="flex items-start gap-3">
-                                            <MapPin className="mt-0.5 size-4 shrink-0" /> {settings.address}
-                                        </p>
+                                        <div>
+                                            <dt className="text-ink/55 text-sm">Alamat</dt>
+                                            <dd className="mt-0.5 leading-snug">{settings.address}</dd>
+                                        </div>
                                     )}
-                                    <Link href={route('track')} className="flex items-center gap-3 hover:underline">
-                                        <ClipboardList className="size-4 shrink-0" /> {c.order_track}
-                                    </Link>
-                                </div>
+                                </dl>
+                                <Link href={route('track')} className="decoration-brand mt-6 inline-block font-semibold underline underline-offset-4">
+                                    {c.order_track}
+                                </Link>
                             </div>
                         </div>
 
                         <div data-printer className="lg:col-span-6 xl:col-span-5 xl:col-start-8">
-                            <div aria-hidden className="bg-ink relative z-10 h-3 shadow-[0_6px_10px_rgb(0_0_0/0.35)]" />
-                            <div className="-mt-1.5 overflow-hidden px-2 sm:px-3">
-                                <form data-ticket onSubmit={submit} className="bg-paper text-ink px-5 pt-7 pb-10 sm:px-7" style={tornEdge}>
+                            <Printer />
+                            <div className="-mt-3 overflow-hidden px-4 sm:px-5">
+                                <form data-ticket onSubmit={submit} className="text-ink bg-white px-5 pt-7 pb-10 sm:px-7" style={tornEdge}>
                                     <div className="border-ink/40 flex items-center justify-between gap-3 border-b border-dashed pb-4">
                                         <div className="flex items-center gap-3">
                                             <Logo settings={settings} className="size-10 shrink-0" />
-                                            <span className="poster text-[2rem] leading-none">{c.order_ticket}</span>
+                                            <span className="poster text-[1.6rem] leading-none whitespace-nowrap sm:text-[2rem]">
+                                                {c.order_ticket}
+                                            </span>
                                         </div>
-                                        <span className="text-ink/60 font-mono text-xs whitespace-nowrap">
+                                        <span className="text-ink/60 text-sm whitespace-nowrap tabular-nums">
                                             {new Date().toLocaleDateString('id-ID')}
                                         </span>
                                     </div>
 
                                     {sentNota && (
-                                        <p className="bg-ink text-paper mt-4 flex items-start gap-2 px-3 py-2.5 text-sm">
-                                            <CheckCircle2 className="mt-0.5 size-4 shrink-0" />
+                                        <p className="bg-ink text-paper mt-4 rounded-[10px] px-4 py-3 text-sm">
                                             <span>
                                                 Tercatat dengan nomor nota #{sentNota}.{' '}
                                                 {settings.whatsapp ? 'Membuka WhatsApp…' : 'Kami akan menghubungi Anda.'}{' '}
@@ -913,10 +809,9 @@ export default function Welcome({ services, showcases, testimonials }: { service
 
                                     <button
                                         disabled={processing}
-                                        className={`${wipe} bg-brand before:bg-ink mt-6 flex w-full items-center justify-center gap-2 rounded-sm px-5 py-4 font-semibold text-white disabled:opacity-60`}
+                                        className={`${wipe} bg-brand before:bg-ink mt-6 flex w-full items-center justify-center gap-2 rounded-full px-5 py-4 font-semibold text-white disabled:opacity-60`}
                                     >
-                                        {processing && <LoaderCircle className="size-5 animate-spin" />}
-                                        {c.order_button}
+                                        {processing ? 'Mengirim…' : c.order_button}
                                     </button>
                                 </form>
                             </div>
@@ -927,7 +822,9 @@ export default function Welcome({ services, showcases, testimonials }: { service
                 {settings.latitude !== null && settings.longitude !== null && (
                     <LocationSection settings={settings} lat={settings.latitude} lng={settings.longitude} />
                 )}
-            </>
+            </main>
+
+            <Footer settings={settings} />
         </div>
     );
 }

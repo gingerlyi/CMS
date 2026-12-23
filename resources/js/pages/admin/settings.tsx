@@ -287,10 +287,7 @@ export default function SiteSettings() {
                         {textSection('testimoni')}
                         {textSection('pesan')}
 
-                        <Group
-                            id="lokasi"
-                            description="Titik merah di globe dan peta detailnya. Kosongkan koordinat untuk menyembunyikan bagian ini."
-                        >
+                        <Group id="lokasi" description="Letak bengkel di peta. Kosongkan koordinat untuk menyembunyikan bagian ini.">
                             <div className="grid gap-2">
                                 <Label htmlFor="coords">Koordinat atau link Google Maps</Label>
                                 <Input

@@ -17,7 +17,7 @@ export default function AppLogo() {
                 )}
             </span>
             {/* Stacked like the website's navbar, so the whole name fits. */}
-            <div className="logotype ml-1 grid min-w-0 flex-1 gap-0.5 text-left text-[0.8rem] whitespace-nowrap text-white">
+            <div className="logotype grid min-w-0 flex-1 text-left text-[0.8rem] whitespace-nowrap text-white">
                 <span className="truncate">{first}</span>
                 <span className="truncate">{rest.join(' ')}</span>
             </div>

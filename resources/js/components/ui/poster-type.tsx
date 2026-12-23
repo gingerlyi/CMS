@@ -1,12 +1,11 @@
 import { type SiteSettings } from '@/types';
-import { Wrench } from 'lucide-react';
 import { type CSSProperties } from 'react';
 
 // Hover for buttons and links: a solid block rises from the bottom edge. Add before:bg-* and hover:text-* per use.
 export const wipe =
     'relative isolate overflow-hidden transition-colors duration-300 before:absolute before:inset-0 before:-z-10 before:origin-bottom before:scale-y-0 before:transition-transform before:duration-300 before:ease-[cubic-bezier(0.16,1,0.3,1)] hover:before:scale-y-100';
 
-export const fieldLabel = 'text-ink/60 mb-0.5 block font-mono text-[11px] font-medium tracking-[0.12em] uppercase';
+export const fieldLabel = 'text-ink/60 mb-0.5 block text-sm';
 
 // text-base on phones: iOS zooms the whole page into any input smaller than 16px.
 export const field =
@@ -20,9 +19,7 @@ export function Logo({ settings, className = 'size-10' }: { settings: SiteSettin
     return settings.logo_url ? (
         <img src={settings.logo_url} alt={settings.site_name} width={96} height={96} fetchPriority="high" className={`${className} object-contain`} />
     ) : (
-        <span className={`${className} bg-brand grid place-items-center text-white`}>
-            <Wrench className="size-1/2" />
-        </span>
+        <span className={`${className} bg-brand grid place-items-center rounded-[10px] font-semibold text-white`}>{settings.site_name.charAt(0)}</span>
     );
 }
 
@@ -31,15 +28,24 @@ export function Wordmark({ settings, nameClassName = '' }: { settings: SiteSetti
     const [first, ...rest] = settings.site_name.split(' ');
 
     return (
-        <span className="flex min-w-0 items-center gap-2.5">
+        <span className="flex min-w-0 items-center gap-1.5">
             <Logo settings={settings} className="size-9 shrink-0 sm:size-10" />
             <span className={`grid min-w-0 ${nameClassName}`}>
-                <span className="logotype flex min-w-0 flex-col gap-0.5 py-0.5 pr-1 text-[0.95rem] whitespace-nowrap sm:text-[1.05rem]">
+                <span className="logotype flex min-w-0 flex-col pr-1 text-[0.8rem] whitespace-nowrap sm:text-[0.9rem]">
                     <span className="text-brand-2 truncate group-data-[compact=true]/nav:[text-overflow:clip]">{first}</span>
                     <span className="text-brand truncate group-data-[compact=true]/nav:[text-overflow:clip]">{rest.join(' ')}</span>
                 </span>
             </span>
         </span>
+    );
+}
+
+// The slot of the receipt printer the order and nota slips feed out of.
+export function Printer() {
+    return (
+        <div aria-hidden className="bg-brand-2 relative z-10 rounded-[14px] p-2.5 shadow-[0_14px_24px_-12px_rgb(14_16_19/0.5)]">
+            <div className="h-2 rounded-full bg-black/60" />
+        </div>
     );
 }
 

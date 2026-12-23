@@ -36,10 +36,10 @@ export function NavBody({ children, className, visible }: { children: ReactNode;
         <nav
             data-compact={!!visible}
             className={cn(
-                'group/nav border-ink/10 text-ink pointer-events-auto relative mx-auto hidden items-center justify-between gap-4 rounded-md border py-2 pr-2 pl-3 transition-[width,transform,background-color] will-change-[width] data-[compact=true]:backdrop-blur-xl lg:flex',
+                'group/nav border-ink/10 text-ink pointer-events-auto relative mx-auto hidden items-center justify-between gap-4 rounded-2xl border py-2 pr-2 pl-3 backdrop-blur-xl transition-[width,transform,background-color] will-change-[width] lg:flex',
                 navMotion,
                 barShadow,
-                visible ? 'w-[820px] translate-y-3 bg-white/80' : 'w-[min(100%,1400px)] bg-white/95',
+                visible ? 'w-[820px] translate-y-3 bg-white/80' : 'w-[min(100%,1400px)] bg-white/85',
                 className,
             )}
         >
@@ -78,7 +78,7 @@ export function NavItems({
                         <motion.span
                             layoutId="nav-hover"
                             transition={{ type: 'spring', stiffness: 420, damping: 36 }}
-                            className="bg-ink/[0.06] absolute inset-0 rounded-sm"
+                            className="bg-ink/[0.06] absolute inset-0 rounded-full"
                         />
                     )}
                     <span className="relative">{item.name}</span>
@@ -101,10 +101,10 @@ export function MobileNav({ children, className, visible }: { children: ReactNod
         <nav
             data-compact={!!visible}
             className={cn(
-                'group/nav border-ink/10 text-ink pointer-events-auto relative mx-auto rounded-md border py-1 pr-1 pl-2 transition-[width,transform,background-color] will-change-[width] data-[compact=true]:backdrop-blur-xl lg:hidden',
+                'group/nav border-ink/10 text-ink pointer-events-auto relative mx-auto rounded-2xl border py-1 pr-1 pl-2 backdrop-blur-xl transition-[width,transform,background-color] will-change-[width] lg:hidden',
                 navMotion,
                 barShadow,
-                visible ? 'w-[94%] translate-y-1.5 bg-white/80' : 'w-full bg-white/95',
+                visible ? 'w-[94%] translate-y-1.5 bg-white/80' : 'w-full bg-white/85',
                 className,
             )}
         >
@@ -193,7 +193,7 @@ export function MobileNavToggle({ isOpen, onClick }: { isOpen: boolean; onClick:
             onClick={onClick}
             aria-expanded={isOpen}
             aria-label={isOpen ? 'Tutup menu' : 'Buka menu'}
-            className="hover:bg-ink/[0.06] relative size-11 shrink-0 rounded-sm transition-colors"
+            className="hover:bg-ink/[0.06] relative size-11 shrink-0 rounded-full transition-colors"
         >
             <span aria-hidden className={cn(line, isOpen ? 'rotate-45' : '-translate-y-[4px]')} />
             <span aria-hidden className={cn(line, isOpen ? '-rotate-45' : 'translate-y-[4px]')} />

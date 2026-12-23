@@ -49,7 +49,7 @@ class SiteSetting extends Model
         'order_track' => 'Sudah pesan? Cek status nota',
         'location_label' => 'Lokasi',
         'location_title' => 'Mampir ke bengkel.',
-        'location_text' => 'Tekan titik merah di globe untuk melihat letak kami di peta.',
+        'location_text' => 'Datang langsung ke bengkel, atau buka petanya untuk petunjuk arah dari tempat Anda.',
         'map_zoom' => '16',
         'track_label' => 'Cek nota',
         'track_title' => 'Sudah sampai mana servisnya?',
