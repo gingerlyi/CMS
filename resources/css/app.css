@@ -133,6 +133,15 @@
 }
 
 /* The shop name beside the logo: upright, in the headline face, sized to sit as one block with the mark. */
+/* Huge capitals for the opening line and section titles on the dark landing page. */
+@utility display {
+    font-family: var(--font-display);
+    font-weight: 600;
+    line-height: 0.88;
+    letter-spacing: -0.015em;
+    text-transform: uppercase;
+}
+
 @utility logotype {
     font-family: 'Saira Condensed', var(--font-display);
     font-weight: 700;

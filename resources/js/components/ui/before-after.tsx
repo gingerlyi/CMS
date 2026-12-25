@@ -32,7 +32,7 @@ function Slider({ item }: { item: Showcase }) {
         <figure>
             <div
                 ref={frame}
-                className="relative aspect-[4/3] overflow-hidden rounded-[24px] bg-black"
+                className="relative aspect-[4/3] overflow-hidden rounded-[6px] border border-white/10 bg-black"
                 // The browser keeps the 44px thumb inside the track, so this is where its centre really is.
                 style={{ '--split': `calc(22px + (100% - 44px) * ${split / 100})` } as CSSProperties}
             >
@@ -87,10 +87,14 @@ export function BeforeAfter({ title, items }: { title: string; items: Showcase[]
     if (items.length === 0) return null;
 
     return (
-        <section id="sebelum-sesudah" className="bg-brand-2 text-paper relative scroll-mt-0 px-5 py-20 sm:px-8 md:py-28">
+        <section id="sebelum-sesudah" className="relative scroll-mt-0 border-t border-white/10 px-5 py-20 text-white sm:px-8 md:py-32">
             <div className="mx-auto max-w-[1240px]">
-                <h2 className="poster text-[clamp(2rem,4vw,3.5rem)]">{title}</h2>
-                <div className={`mt-10 grid gap-10 md:mt-14 ${items.length === 1 ? 'max-w-4xl' : 'md:grid-cols-2 md:gap-6'}`}>
+                <h2 className="display overflow-hidden pb-[0.05em] text-[clamp(2.6rem,7vw,6.5rem)]">
+                    <span data-reveal className="block">
+                        {title}
+                    </span>
+                </h2>
+                <div data-stagger className={`mt-10 grid gap-10 md:mt-14 ${items.length === 1 ? 'max-w-4xl' : 'md:grid-cols-2 md:gap-6'}`}>
                     {items.map((item) => (
                         <Slider key={item.id} item={item} />
                     ))}

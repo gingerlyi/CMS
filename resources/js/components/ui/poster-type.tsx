@@ -24,16 +24,19 @@ export function Logo({ settings, className = 'size-10' }: { settings: SiteSettin
 }
 
 // Two-tone like the logo and stacked beside it: first word navy on top, the rest red underneath.
-export function Wordmark({ settings, nameClassName = '' }: { settings: SiteSettings; nameClassName?: string }) {
+// `dark`: for dark pages, the logo sits on a white tile and the name turns light.
+export function Wordmark({ settings, nameClassName = '', dark = false }: { settings: SiteSettings; nameClassName?: string; dark?: boolean }) {
     const [first, ...rest] = settings.site_name.split(' ');
 
     return (
         <span className="flex min-w-0 items-center gap-1.5">
-            <Logo settings={settings} className="size-9 shrink-0 sm:size-10" />
+            <Logo settings={settings} className={`size-9 shrink-0 sm:size-10 ${dark ? 'rounded-[8px] bg-white p-0.5' : ''}`} />
             <span className={`grid min-w-0 ${nameClassName}`}>
                 <span className="logotype flex min-w-0 flex-col pr-1 text-[0.8rem] whitespace-nowrap sm:text-[0.9rem]">
-                    <span className="text-brand-2 truncate group-data-[compact=true]/nav:[text-overflow:clip]">{first}</span>
-                    <span className="text-brand truncate group-data-[compact=true]/nav:[text-overflow:clip]">{rest.join(' ')}</span>
+                    <span className={`${dark ? 'text-white' : 'text-brand-2'} truncate group-data-[compact=true]/nav:[text-overflow:clip]`}>{first}</span>
+                    <span className={`${dark ? 'text-[color-mix(in_srgb,var(--brand)_45%,white)]' : 'text-brand'} truncate group-data-[compact=true]/nav:[text-overflow:clip]`}>
+                        {rest.join(' ')}
+                    </span>
                 </span>
             </span>
         </span>

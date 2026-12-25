@@ -1,5 +1,5 @@
 import { field, fieldLabel, Printer, tornEdge, wipe, Wordmark } from '@/components/ui/poster-type';
-import { BenchBackdrop, RepairScene } from '@/components/ui/repair-scene';
+import { RepairScene } from '@/components/ui/repair-scene';
 import { rupiah, scrollMotion } from '@/lib/utils';
 import { type OrderStatus, type SharedData, type Tracked } from '@/types';
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
@@ -7,8 +7,9 @@ import { useEffect, useRef, type FormEventHandler, type ReactNode } from 'react'
 
 const statusWords: Record<OrderStatus, string> = { baru: 'Diterima', diproses: 'Dikerjakan', selesai: 'Selesai', batal: 'Dibatalkan' };
 const stages: OrderStatus[] = ['baru', 'diproses', 'selesai'];
-// How far the phone beside the form is put back together: in pieces until a nota is found, whole once it is done.
-const repaired: Record<OrderStatus, number> = { baru: 0.2, diproses: 0.6, selesai: 1, batal: 0 };
+// Where the phone beside the form is in its repair: whole until a nota is found, taken apart once received,
+// a close look at the faulty chip while being worked on, and back together with the screen on once done.
+const repaired: Record<OrderStatus, number> = { baru: 0.3, diproses: 0.5, selesai: 1, batal: 0 };
 const date = new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
@@ -184,8 +185,7 @@ export default function Track({ nota }: { nota: number | null }) {
                     </div>
                 </div>
                 {/* After the form on phones, where it would push the form down; beside it on wide screens. */}
-                <div className="bg-brand-2 relative isolate h-[300px] overflow-hidden rounded-[20px] sm:h-[380px] lg:col-span-5 lg:row-start-2 lg:-mt-2">
-                    <BenchBackdrop />
+                <div className="relative isolate h-[300px] overflow-hidden rounded-[20px] bg-[#141414] sm:h-[380px] lg:col-span-5 lg:row-start-2 lg:-mt-2">
                     <RepairScene
                         progress={tracked ? repaired[tracked.status] : 0}
                         logoUrl={settings.logo_url}
