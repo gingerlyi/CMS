@@ -190,7 +190,6 @@ export default function Track({ nota }: { nota: number | null }) {
                         progress={tracked ? repaired[tracked.status] : 0}
                         logoUrl={settings.logo_url}
                         brand={settings.primary_color}
-                        navy={settings.secondary_color}
                         className="absolute inset-0"
                     />
                 </div>

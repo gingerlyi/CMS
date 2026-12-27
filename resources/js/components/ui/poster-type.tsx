@@ -15,22 +15,23 @@ export const field =
 const tornMask = 'conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% 100% / 18px 100%';
 export const tornEdge: CSSProperties = { mask: tornMask, WebkitMask: tornMask };
 
-export function Logo({ settings, className = 'size-10' }: { settings: SiteSettings; className?: string }) {
+// `dark`: the logo's deep red and navy sink into a dark ground, so it is shown brighter there.
+export function Logo({ settings, className = 'size-10', dark = false }: { settings: SiteSettings; className?: string; dark?: boolean }) {
     return settings.logo_url ? (
-        <img src={settings.logo_url} alt={settings.site_name} width={96} height={96} fetchPriority="high" className={`${className} object-contain`} />
+        <img src={settings.logo_url} alt={settings.site_name} width={96} height={96} fetchPriority="high" className={`${className} object-contain ${dark ? 'brightness-150' : ''}`} />
     ) : (
         <span className={`${className} bg-brand grid place-items-center rounded-[10px] font-semibold text-white`}>{settings.site_name.charAt(0)}</span>
     );
 }
 
 // Two-tone like the logo and stacked beside it: first word navy on top, the rest red underneath.
-// `dark`: for dark pages, the logo sits on a white tile and the name turns light.
+// `dark`: for dark pages, the name turns light. The logo is a cut-out, a touch larger there to hold its own.
 export function Wordmark({ settings, nameClassName = '', dark = false }: { settings: SiteSettings; nameClassName?: string; dark?: boolean }) {
     const [first, ...rest] = settings.site_name.split(' ');
 
     return (
         <span className="flex min-w-0 items-center gap-1.5">
-            <Logo settings={settings} className={`size-9 shrink-0 sm:size-10 ${dark ? 'rounded-[8px] bg-white p-0.5' : ''}`} />
+            <Logo dark={dark} settings={settings} className={`shrink-0 ${dark ? 'size-10 sm:size-12' : 'size-9 sm:size-10'}`} />
             <span className={`grid min-w-0 ${nameClassName}`}>
                 <span className="logotype flex min-w-0 flex-col pr-1 text-[0.8rem] whitespace-nowrap sm:text-[0.9rem]">
                     <span className={`${dark ? 'text-white' : 'text-brand-2'} truncate group-data-[compact=true]/nav:[text-overflow:clip]`}>{first}</span>

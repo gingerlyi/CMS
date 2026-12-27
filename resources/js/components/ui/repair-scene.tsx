@@ -1,14 +1,16 @@
-import type { BufferGeometry, LineBasicMaterial, LineSegments, Object3D } from 'three';
+import { drawWhileVisible, lineDrawing } from '@/lib/line-drawing';
+import type { LineSegments, Object3D } from 'three';
 import { useEffect, useRef, type RefObject } from 'react';
 
 type Props = {
     /** The tall element whose scroll drives the repair: 0 at its top, 1 once it has scrolled through. */
     track?: RefObject<HTMLElement | null>;
+    /** The words under the opening on a phone. The drawing fills the space above them. */
+    words?: RefObject<HTMLElement | null>;
     /** Without a track: how far along the repair is, 0 to 1. Changes ease in. */
     progress?: number;
     logoUrl: string | null;
     brand: string;
-    navy: string;
     /** The colour behind the canvas. Faces are filled with it, so lines behind a part stay hidden. */
     ground?: string;
     /** Name the parts while the phone is apart. */
@@ -33,14 +35,26 @@ export const timeline = {
 } as const;
 
 // How the phone is turned along the way: [progress, rotX, rotY, rotZ].
-const turns = [
+type Turn = readonly [progress: number, rotX: number, rotY: number, rotZ: number];
+const turnsWide: Turn[] = [
     [0, 0.42, -0.6, 0.18],
     [0.3, 0.55, -1.0, 0.3],
     [0.66, 0.5, -0.9, 0.25],
     [0.86, 0.12, -0.3, 0.05],
     [1, 0.04, -0.14, 0],
-] as const;
-const turnAt = (p: number) => {
+];
+// On a tall screen it lies back instead, so the layers part upwards and downwards and nothing runs off the sides.
+// How it is turned at the very start depends on the space above the words (see resize).
+const turnsTall: Turn[] = [
+    [0.3, -1.0, -0.1, 0.12],
+    [0.4, -1.0, -0.1, 0.12],
+    [0.5, 0.35, -0.75, 0.12],
+    [0.58, 0.35, -0.75, 0.12],
+    [0.7, -0.95, -0.1, 0.12],
+    [0.86, 0.12, -0.3, 0.05],
+    [1, 0.04, -0.14, 0],
+];
+const turnAt = (p: number, turns: Turn[]) => {
     let i = 0;
     while (i < turns.length - 2 && p > turns[i + 1][0]) i++;
     const [a, b] = [turns[i], turns[i + 1]];
@@ -50,7 +64,7 @@ const turnAt = (p: number) => {
 
 // A phone drawn in lines like a technical drawing, built from simple shapes (no model file to download).
 // three.js is loaded only when this mounts, so it stays out of the main bundle and off the server render.
-export function RepairScene({ track, progress = 0, logoUrl, brand, navy, ground = '#141414', labels = false, onProgress, className = '' }: Props) {
+export function RepairScene({ track, words, progress = 0, logoUrl, brand, ground = '#141414', labels = false, onProgress, className = '' }: Props) {
     const host = useRef<HTMLDivElement>(null);
     // Read every frame, so new values reach the scene without rebuilding it.
     const fixedGoal = useRef(progress);
@@ -79,81 +93,17 @@ export function RepairScene({ track, progress = 0, logoUrl, brand, navy, ground 
             const scene = new THREE.Scene();
             const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 100);
 
-            // Everything created below is collected here so it can be freed on unmount.
-            const trash: { dispose: () => void }[] = [];
-            const keep = <T extends { dispose: () => void }>(thing: T) => {
-                trash.push(thing);
-                return thing;
-            };
-
-            const outline = <T extends InstanceType<typeof THREE.Path>>(s: T, w: number, h: number, r: number) => {
-                const x = -w / 2,
-                    y = -h / 2;
-                s.moveTo(x + r, y);
-                s.lineTo(x + w - r, y);
-                s.quadraticCurveTo(x + w, y, x + w, y + r);
-                s.lineTo(x + w, y + h - r);
-                s.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
-                s.lineTo(x + r, y + h);
-                s.quadraticCurveTo(x, y + h, x, y + h - r);
-                s.lineTo(x, y + r);
-                s.quadraticCurveTo(x, y, x + r, y);
-                return s;
-            };
-            // `ring` cuts the middle out, leaving a frame that wide.
-            const roundedBox = (w: number, h: number, d: number, r: number, ring = 0) => {
-                const s = outline(new THREE.Shape(), w, h, r);
-                if (ring) s.holes.push(outline(new THREE.Path(), w - ring * 2, h - ring * 2, Math.max(0.05, r - ring)));
-                const bevel = Math.min(0.03, d / 3);
-                const g = new THREE.ExtrudeGeometry(s, {
-                    depth: d - bevel * 2,
-                    bevelEnabled: true,
-                    bevelSize: bevel,
-                    bevelThickness: bevel,
-                    bevelSegments: 1,
-                    curveSegments: 8,
-                });
-                g.center();
-                return keep(g);
-            };
-            const cylinder = (r: number, h: number, segments = 40) => {
-                const g = keep(new THREE.CylinderGeometry(r, r, h, segments));
-                g.rotateX(Math.PI / 2);
-                return g;
-            };
-
-            // Faces painted the ground colour hide what is behind them; the edges on top are the drawing.
-            const fill = keep(new THREE.MeshBasicMaterial({ color: ground, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }));
-            const lineMats: LineBasicMaterial[] = [];
-            const ink = (color: number | string) => {
-                const m = keep(new THREE.LineBasicMaterial({ color, transparent: true }));
-                lineMats.push(m);
-                return m;
-            };
+            const { keep, roundedBox, cylinder, ink, lineMats, wire, part, dispose } = lineDrawing(THREE, ground);
             const lineGrey = ink(0xcfcfcf);
             const lineDim = ink(0x8a8a8a);
             const lineRed = ink(brand);
-            const edges = new Map<BufferGeometry, BufferGeometry>();
-            const wire = (geo: BufferGeometry, mat: LineBasicMaterial = lineGrey, x = 0, y = 0, z = 0) => {
-                if (!edges.has(geo)) edges.set(geo, keep(new THREE.EdgesGeometry(geo, 28)));
-                const g = new THREE.Group();
-                g.add(new THREE.Mesh(geo, fill));
-                g.add(new THREE.LineSegments(edges.get(geo), mat));
-                g.position.set(x, y, z);
-                return g;
-            };
-            const part = (...things: Object3D[]) => {
-                const g = new THREE.Group();
-                things.forEach((t) => g.add(t));
-                return g;
-            };
 
             const W = 3,
                 H = 6.2,
                 R = 0.45;
 
             // Back cover with the camera bump: rings inside rings, like the elements of a lens.
-            const back = part(wire(roundedBox(W, H, 0.16, R)), wire(roundedBox(1.05, 1.7, 0.1, 0.32), lineGrey, -0.8, 2.3, -0.12));
+            const back = part(wire(roundedBox(W, H, 0.16, R), lineGrey), wire(roundedBox(1.05, 1.7, 0.1, 0.32), lineGrey, -0.8, 2.3, -0.12));
             [0.38, -0.38].forEach((dy) =>
                 [0.3, 0.23, 0.15].forEach((r, i) => back.add(wire(cylinder(r, 0.12 + i * 0.05), i === 2 ? lineDim : lineGrey, -0.8, 2.3 + dy, -0.2 - i * 0.03))),
             );
@@ -161,7 +111,7 @@ export function RepairScene({ track, progress = 0, logoUrl, brand, navy, ground 
 
             // Battery with a red band and its connector.
             const battery = part(
-                wire(roundedBox(2.3, 3.1, 0.2, 0.16)),
+                wire(roundedBox(2.3, 3.1, 0.2, 0.16), lineGrey),
                 wire(roundedBox(2.3, 0.22, 0.21, 0.05), lineRed, 0, 1.1, 0),
                 wire(roundedBox(0.5, 0.25, 0.08, 0.04), lineDim, 0.7, 1.68, 0.05),
             );
@@ -184,55 +134,66 @@ export function RepairScene({ track, progress = 0, logoUrl, brand, navy, ground 
             const flex = part(wire(roundedBox(0.45, 1.3, 0.02, 0.06), lineDim));
 
             // Middle frame with the side buttons.
-            const frame = part(wire(roundedBox(W, H, 0.22, R, 0.14)));
+            const frame = part(wire(roundedBox(W, H, 0.22, R, 0.14), lineGrey));
             [
                 [1.6, 0.9],
                 [1.0, 0.5],
                 [0.3, 0.5],
             ].forEach(([y, h]) => frame.add(wire(roundedBox(0.06, h, 0.1, 0.03), lineGrey, W / 2 + 0.03, y, 0)));
 
-            // The screen's picture: off until the repair is done, then the logo on navy.
+            // The screen's picture: off until the repair is done, then the logo glowing on black.
             const canvas = document.createElement('canvas');
-            canvas.width = 540;
-            canvas.height = 1180;
+            canvas.width = 1080;
+            canvas.height = 2360;
             const ctx = canvas.getContext('2d')!;
             const screenTex = keep(new THREE.CanvasTexture(canvas));
             screenTex.colorSpace = THREE.SRGBColorSpace;
+            screenTex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+            const glow = new THREE.Color(brand).offsetHSL(0, 0.15, 0.2).getStyle();
             const paintScreen = (logo?: HTMLImageElement) => {
-                const g = ctx.createLinearGradient(0, 0, 0, canvas.height);
-                g.addColorStop(0, '#2f3f52');
-                g.addColorStop(1, navy);
-                ctx.fillStyle = g;
+                ctx.fillStyle = '#000000';
                 ctx.fillRect(0, 0, canvas.width, canvas.height);
                 if (logo) {
-                    const size = 260;
-                    ctx.fillStyle = '#ffffff';
-                    ctx.beginPath();
-                    ctx.roundRect((canvas.width - size - 60) / 2, 380, size + 60, size + 60, 48);
-                    ctx.fill();
-                    // Fitted inside the square, whatever shape the logo is.
+                    // Fitted inside a square, whatever shape the logo is.
+                    const size = 880;
                     const scale = size / Math.max(logo.naturalWidth || 1, logo.naturalHeight || 1);
                     const w = (logo.naturalWidth || size) * scale,
                         h = (logo.naturalHeight || size) * scale;
-                    ctx.drawImage(logo, (canvas.width - w) / 2, 410 + (size - h) / 2, w, h);
+                    const draw = () => ctx.drawImage(logo, (canvas.width - w) / 2, 620 + (size - h) / 2, w, h);
+                    ctx.save();
+                    const drawWith = (colour: string, blur: number) => {
+                        ctx.shadowColor = colour;
+                        ctx.shadowBlur = blur;
+                        draw();
+                    };
+                    // Light around it, then black close in, so the gaps between the letters stay dark.
+                    [320, 160, 60].forEach((blur) => drawWith(glow, blur));
+                    for (let n = 0; n < 4; n++) drawWith('#000000', 32);
+                    // Added onto itself, so its own colours shine too.
+                    ctx.shadowColor = 'transparent';
+                    ctx.globalCompositeOperation = 'lighter';
+                    ctx.globalAlpha = 0.9;
+                    draw();
+                    ctx.restore();
                 }
-                ctx.fillStyle = 'rgba(255,255,255,0.9)';
-                ctx.font = '600 44px Saira, sans-serif';
+                ctx.fillStyle = '#ffffff';
+                ctx.font = '700 88px "Barlow Condensed", sans-serif';
                 ctx.textAlign = 'center';
-                ctx.fillText('Normal kembali', canvas.width / 2, 860);
+                ctx.fillText('Normal kembali', canvas.width / 2, 1640);
                 screenTex.needsUpdate = true;
             };
             paintScreen();
             if (logoUrl) {
                 const img = new Image();
                 img.onload = () => !disposed && paintScreen(img);
-                img.src = logoUrl;
+                // The bundled logo is small, for the navbar; here it is shown large.
+                img.src = logoUrl.replace('/images/logo.webp', '/images/logo-hd.webp');
             }
             const screenMat = keep(new THREE.MeshBasicMaterial({ map: screenTex, color: 0x000000, toneMapped: false }));
             const screen = new THREE.Mesh(keep(new THREE.PlaneGeometry(W - 0.32, H - 0.34)), screenMat);
             screen.position.z = 0.046;
             const glass = part(
-                wire(roundedBox(W - 0.04, H - 0.04, 0.08, R - 0.02)),
+                wire(roundedBox(W - 0.04, H - 0.04, 0.08, R - 0.02), lineGrey),
                 wire(roundedBox(0.7, 0.07, 0.02, 0.03), lineDim, 0, 2.85, 0.05),
                 wire(cylinder(0.08, 0.02, 20), lineDim, 0.6, 2.85, 0.05),
                 screen,
@@ -244,7 +205,7 @@ export function RepairScene({ track, progress = 0, logoUrl, brand, navy, ground 
                 [1.2, 2.75],
                 [-1.2, -2.75],
                 [1.2, -2.75],
-            ].map(([x, y]) => ({ obj: part(wire(screwGeo)), x, y }));
+            ].map(([x, y]) => ({ obj: part(wire(screwGeo, lineGrey)), x, y }));
 
             const phone = new THREE.Group();
             scene.add(phone);
@@ -312,6 +273,12 @@ export function RepairScene({ track, progress = 0, logoUrl, brand, navy, ground 
 
             let size = { w: 1, h: 1 };
             let baseZ = 16;
+            let tall = false;
+            let tagWidth = 0;
+            let turns = turnsWide;
+            // On a phone, how the camera frames the opening and everything after it: distance, and how far up the drawing sits.
+            const opening = { z: 20.5, up: 0 };
+            let up = 0;
             const resize = () => {
                 const { width, height } = el.getBoundingClientRect();
                 size = { w: width, h: height };
@@ -319,9 +286,36 @@ export function RepairScene({ track, progress = 0, logoUrl, brand, navy, ground 
                 renderer.domElement.style.width = `${width}px`;
                 renderer.domElement.style.height = `${height}px`;
                 camera.aspect = width / Math.max(1, height);
+                tall = camera.aspect < 0.9 && width < 1024;
                 // Pull back on narrow frames so the parts still fit when apart.
-                baseZ = camera.aspect < 0.6 ? 27 : camera.aspect < 1 ? 21 : 16;
+                baseZ = tall ? 20.5 : camera.aspect < 1 ? 21 : 16;
+                camera.clearViewOffset();
+                turns = turnsWide;
+                if (tall) {
+                    up = track ? height * 0.12 : 0;
+                    // The opening: the phone fills the space between the navbar and the words. It stands where that
+                    // is tall, and lies down where it is wide, which it is once a browser's own bars take their share.
+                    const top = track ? 76 : 0;
+                    const room = { w: width - 40, h: Math.max(100, (words?.current?.offsetTop ?? height) - 12 - top) };
+                    const lie = clamp01((room.w / room.h - 0.75) / 0.6);
+                    const mix = THREE.MathUtils.lerp;
+                    const turn = [mix(0.3, -0.85, lie), mix(-0.55, -0.1, lie), mix(0.14, 0.95, lie)] as const;
+                    turns = [[0, ...turn], ...turnsTall];
+                    const reach = new THREE.Box3();
+                    for (const x of [-W / 2, W / 2])
+                        for (const y of [-H / 2, H / 2])
+                            for (const z of [-0.4, 0.25]) reach.expandByPoint(new THREE.Vector3(x, y, z).applyEuler(new THREE.Euler(...turn)));
+                    const span = reach.getSize(new THREE.Vector3());
+                    const view = Math.max((span.y * height) / room.h, (span.x * height) / room.w);
+                    // A little further back, because the near end of the phone is drawn larger.
+                    opening.z = (view / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)))) * 1.08;
+                    opening.up = height / 2 - (top + room.h / 2);
+                } else if (track && height <= 500 && width < 1024) {
+                    // A phone held sideways: the drawing takes the right half, the words the left.
+                    camera.setViewOffset(width, height, -width * 0.25, 0, width, height);
+                }
                 camera.updateProjectionMatrix();
+                tagWidth = Math.max(0, ...tags.map((t) => t.offsetWidth));
             };
 
             const v = new THREE.Vector3();
@@ -353,9 +347,11 @@ export function RepairScene({ track, progress = 0, logoUrl, brand, navy, ground 
                 guides.computeLineDistances();
                 guideMat.opacity = 0.6 * apart;
 
-                const [rx, ry, rz] = turnAt(p);
+                const [rx, ry, rz] = turnAt(p, turns);
                 phone.rotation.set(rx - pointer.y * 0.08, ry + pointer.x * 0.15 + (1 - enter) * -1.1, rz);
-                phone.position.y = still ? 0 : Math.sin(time * 0.9) * 0.08;
+                // Leaves room for the names on the right.
+                phone.position.x = tall ? -1.05 * apart : 0;
+                phone.position.y = (still ? 0 : Math.sin(time * 0.9) * 0.08) - (tall ? 0.45 * apart : 0);
                 phone.scale.setScalar(0.85 + enter * 0.15);
                 lineMats.forEach((m) => (m.opacity = enter));
 
@@ -363,23 +359,49 @@ export function RepairScene({ track, progress = 0, logoUrl, brand, navy, ground 
                 const close = ramp(p, timeline.closeIn) * (1 - ramp(p, timeline.closeOut));
                 phone.updateMatrixWorld();
                 faultChip.getWorldPosition(chip);
+                // A narrow view takes in the board as a whole, not the chip at its edge.
+                if (tall) chip.lerp(board.getWorldPosition(v), 0.8);
                 look.set(0, 0, 0).lerp(chip, close);
-                camera.position.set(0, 0.6 + (1 - p) * 0.8, baseZ).lerp(v.copy(chip).add(closeOffset), close * 0.92);
+                let z = baseZ;
+                if (tall) {
+                    const begun = ramp(p, [0.02, 0.18]);
+                    z = opening.z + (baseZ - opening.z) * begun + 7.5 * apart;
+                    camera.setViewOffset(size.w, size.h, 0, opening.up + (up - opening.up) * begun, size.w, size.h);
+                }
+                camera.position.set(0, 0.6 + (1 - p) * 0.8, z);
+                camera.position.lerp(v.copy(closeOffset).multiplyScalar(tall ? 1.75 : 1).add(chip), close * 0.92);
                 camera.lookAt(look);
                 const fault = p > timeline.closeIn[0] + 0.04 && p < timeline.together[1] - 0.06;
                 faultLines.material = fault ? lineRed : lineGrey;
 
                 const on = ramp(p, timeline.screen);
                 screen.visible = on > 0.001;
-                screenMat.color.setScalar(on);
+                // Breathes a little once lit.
+                screenMat.color.setScalar(still ? on : on * (0.9 + 0.1 * Math.sin(time * 2)));
 
                 // Names follow their parts while the phone is apart, and step aside for the close look.
-                const tagShow = apart * (1 - close);
+                // On a phone they show on the way out only: there is no room for them while everything turns back.
+                const tagShow = tall && p > timeline.closeOut[0] ? 0 : apart * clamp01(1 - close * 1.5);
+                const spots = named.map((item) => {
+                    // A screw is named beside itself, the layers off their right edge.
+                    if (item.name === 'Sekrup') v.set(0.2, 0, 0);
+                    else v.set(1.6, 0.9, 0);
+                    v.applyMatrix4(item.obj.matrixWorld).project(camera);
+                    return { x: Math.min(((v.x + 1) / 2) * size.w, size.w - tagWidth - 12), y: ((1 - v.y) / 2) * size.h - 7 };
+                });
+                if (tall) {
+                    // One column down the right side, inside the screen, with room between the lines.
+                    const x = Math.max(...spots.map((s) => s.x));
+                    let last = -Infinity;
+                    [...spots]
+                        .sort((a, b) => a.y - b.y)
+                        .forEach((s) => {
+                            s.x = x;
+                            last = s.y = Math.max(s.y, last + 22);
+                        });
+                }
                 named.forEach((item, i) => {
-                    v.set(1.6, 0.9, 0).applyMatrix4(item.obj.matrixWorld).project(camera);
-                    const x = ((v.x + 1) / 2) * size.w,
-                        y = ((1 - v.y) / 2) * size.h;
-                    tags[i].style.transform = `translate(${x.toFixed(1)}px, ${(y - 7).toFixed(1)}px)`;
+                    tags[i].style.transform = `translate(${spots[i].x.toFixed(1)}px, ${spots[i].y.toFixed(1)}px)`;
                     tags[i].style.opacity = (tagShow * clamp01((apart - item.delay) * 3)).toFixed(3);
                 });
 
@@ -387,44 +409,24 @@ export function RepairScene({ track, progress = 0, logoUrl, brand, navy, ground 
                 renderer.render(scene, camera);
             };
 
-            // Only draws while on screen and the tab is visible.
-            let running = false;
-            let raf = 0;
-            const loop = (now: number) => {
-                readScroll();
-                render(now);
-                raf = requestAnimationFrame(loop);
-            };
-            const setRunning = (on: boolean) => {
-                if (on === running) return;
-                running = on;
-                if (on) raf = requestAnimationFrame(loop);
-                else cancelAnimationFrame(raf);
-            };
-            let inView = true;
-            const io = new IntersectionObserver(([entry]) => {
-                inView = entry.isIntersecting;
-                setRunning(inView && !document.hidden);
-            });
-            io.observe(el);
-            const onVisibility = () => setRunning(inView && !document.hidden);
-            document.addEventListener('visibilitychange', onVisibility);
             const ro = new ResizeObserver(() => {
                 resize();
                 render(performance.now());
             });
             ro.observe(el);
+            if (words?.current) ro.observe(words.current);
             window.addEventListener('pointermove', onPointer, { passive: true });
             resize();
-            setRunning(true);
+            const stop = drawWhileVisible(el, (now) => {
+                readScroll();
+                render(now);
+            });
 
             cleanup = () => {
-                setRunning(false);
-                io.disconnect();
+                stop();
                 ro.disconnect();
-                document.removeEventListener('visibilitychange', onVisibility);
                 window.removeEventListener('pointermove', onPointer);
-                trash.forEach((t) => t.dispose());
+                dispose();
                 tags.forEach((t) => t.remove());
                 renderer.dispose();
                 renderer.domElement.remove();
@@ -435,7 +437,7 @@ export function RepairScene({ track, progress = 0, logoUrl, brand, navy, ground 
             disposed = true;
             cleanup();
         };
-    }, [track, logoUrl, brand, navy, ground, labels]);
+    }, [track, words, logoUrl, brand, ground, labels]);
 
     return <div ref={host} aria-hidden className={className} />;
 }

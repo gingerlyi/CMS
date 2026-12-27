@@ -1,5 +1,5 @@
 import { BeforeAfter } from '@/components/ui/before-after';
-import { field, fieldLabel, Logo, Printer, tornEdge, wipe, Wordmark } from '@/components/ui/poster-type';
+import { Logo, wipe, Wordmark } from '@/components/ui/poster-type';
 import { RepairScene } from '@/components/ui/repair-scene';
 import {
     MobileNav,
@@ -13,12 +13,14 @@ import {
     navMotion,
 } from '@/components/ui/resizable-navbar';
 import { Steps } from '@/components/ui/steps';
+import { Workbench } from '@/components/ui/workbench';
 import { rupiah, scrollMotion } from '@/lib/utils';
 import { type Service, type SharedData, type Showcase, type SiteSettings, type Testimonial } from '@/types';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import {
+    Fragment,
     useCallback,
     useEffect,
     useMemo,
@@ -38,7 +40,7 @@ const outlineButton =
     'inline-flex items-center justify-center rounded-full border border-white/25 px-6 py-3 text-[15px] font-semibold whitespace-nowrap transition-colors duration-300 hover:bg-white hover:text-black';
 // The brand red, lifted so it reads on the dark ground.
 const accent = 'text-[color-mix(in_srgb,var(--brand)_45%,white)]';
-const spec = 'text-[17px] leading-relaxed text-white/80';
+const spec = 'text-[17px] leading-relaxed text-pretty text-white/80';
 // Small monospaced labels, like the notes on a technical drawing.
 const label = 'font-mono text-[12px] text-white/60';
 const ground = '#141414';
@@ -197,8 +199,8 @@ function SiteNav({ settings, hasWork }: { settings: SiteSettings; hasWork: boole
     );
 }
 
-// Readouts over the whole page on large screens: the screen size, time on the page,
-// and a scale along the bottom whose mark follows the scroll.
+// Readouts over the opening on large screens: the screen size, time on the page,
+// and a scale along the bottom whose mark follows the story.
 function Hud() {
     const [size, setSize] = useState('');
     const [seconds, setSeconds] = useState(0);
@@ -207,8 +209,8 @@ function Hud() {
     useEffect(() => {
         const onResize = () => setSize(`${window.innerWidth}×${window.innerHeight}`);
         const onScroll = () => {
-            const max = document.documentElement.scrollHeight - window.innerHeight;
-            if (mark.current) mark.current.style.left = `${(window.scrollY / Math.max(1, max)) * 100}%`;
+            const max = (mark.current?.closest('section')?.offsetHeight ?? 0) - window.innerHeight;
+            if (mark.current) mark.current.style.left = `${Math.min(1, window.scrollY / Math.max(1, max)) * 100}%`;
         };
         onResize();
         onScroll();
@@ -224,7 +226,7 @@ function Hud() {
     const time = [seconds / 3600, (seconds % 3600) / 60, seconds % 60].map((n) => String(Math.floor(n)).padStart(2, '0')).join(':');
 
     return (
-        <div aria-hidden className="pointer-events-none fixed inset-5 z-40 hidden mix-blend-difference xl:block">
+        <div aria-hidden className="pointer-events-none absolute inset-5 hidden xl:block">
             <span className={`${label} absolute bottom-3 left-4 tabular-nums`}>{size}</span>
             <span className={`${label} absolute right-4 bottom-3 flex items-center gap-2 tabular-nums`}>
                 <span className="bg-brand size-1.5 rounded-full" />
@@ -242,7 +244,9 @@ function Hud() {
 function SectionHead({ title, children }: { title: string; children?: ReactNode }) {
     return (
         <div className="grid gap-5 lg:grid-cols-12 lg:items-end lg:gap-8">
-            <h2 className="display overflow-hidden pb-[0.05em] text-[clamp(2.6rem,7vw,6.5rem)] lg:col-span-8">
+            <h2
+                className={`display overflow-hidden pb-[0.05em] text-[clamp(min(9vw,2.6rem),7vw,6.5rem)] ${children ? 'lg:col-span-8' : 'lg:col-span-12'}`}
+            >
                 <span data-reveal className="block">
                     {title}
                 </span>
@@ -274,48 +278,65 @@ function Story({ settings }: { settings: SiteSettings }) {
     // The first sentence opens the page; the rest closes the story.
     const [first, ...rest] = settings.hero_title.match(/[^.?!]+[.?!]*/g)?.map((line) => line.trim()) ?? [settings.hero_title];
     const closing = rest.join(' ') || first;
-    // A halo in the ground colour keeps the words readable where the drawing's lines pass behind them.
-    const halo = '[text-shadow:0_0_8px_#141414,0_0_18px_#141414,0_0_32px_#141414]';
-    const chapter = `absolute bottom-10 max-w-[36ch] ${halo} ${leftEdge} max-lg:right-5 lg:bottom-16`;
+    // On large screens it is cut at the space nearest its middle, and the phone stands between the halves.
+    const [cut = first.length] = [...first.matchAll(/ /g)]
+        .map((m) => m.index)
+        .sort((a, b) => Math.abs(a - first.length / 2) - Math.abs(b - first.length / 2));
+    const words = useRef<HTMLDivElement>(null);
+    // A halo in the ground colour keeps the words readable where the drawing's lines pass behind them on large screens.
+    // Not text-shadow: each line's shadow would fall on the letters of the line above and dull them.
+    const halo = 'lg:[filter:drop-shadow(0_0_6px_#141414)_drop-shadow(0_0_14px_#141414)]';
+    const chapter = `absolute bottom-10 max-w-[36ch] short:bottom-5 short:max-w-[46vw] ${halo} ${leftEdge} max-lg:right-5 lg:bottom-16`;
 
     return (
-        <section id="top" ref={track} className="relative h-svh motion-safe:h-[600svh]">
-            <div ref={stage} className="sticky top-0 isolate h-svh min-h-[620px] overflow-hidden">
+        <section id="top" ref={track} className="relative h-svh motion-safe:h-[460svh] lg:motion-safe:h-[600svh]">
+            <div ref={stage} className="short:min-h-0 sticky top-0 isolate h-svh min-h-[560px] overflow-hidden">
                 <RepairScene
                     track={track}
+                    words={words}
                     labels
                     ground={ground}
                     logoUrl={settings.logo_url}
                     brand={settings.primary_color}
-                    navy={settings.secondary_color}
                     onProgress={onProgress}
                     className="absolute inset-0 -z-10"
                 />
+                <Hud />
                 {/* Keeps the words readable where the phone passes behind them on small screens. */}
                 <div
                     aria-hidden
-                    className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-1/2 bg-gradient-to-t from-[#141414] via-[#141414]/85 to-transparent lg:hidden"
+                    className="short:hidden pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-[23rem] bg-gradient-to-t from-[#141414] from-70% to-transparent lg:hidden"
                 />
 
                 <h1 className="sr-only">{settings.hero_title}</h1>
-                {/* The opening line, risen out of a mask. */}
-                <div aria-hidden data-from="0" data-to="0.1" className="absolute inset-0 flex items-center px-5 max-lg:pb-[22svh] sm:px-8">
-                    <div
-                        className={`display w-full overflow-hidden text-center text-[13vw] leading-[0.9] lg:text-[6.6vw] lg:whitespace-nowrap ${halo}`}
-                    >
-                        <span data-hero-line className="inline-block">
-                            {first}
-                        </span>
-                    </div>
+                {/* The opening line, risen out of a mask. Never over the phone: beside it here, below it on small screens. */}
+                <div
+                    aria-hidden
+                    data-from="0"
+                    data-to="0.1"
+                    className="absolute inset-0 hidden items-center px-8 lg:grid lg:grid-cols-[1fr_min(36svh,28vw)_1fr]"
+                >
+                    {[first.slice(0, cut), first.slice(cut + 1)].map((half, i) => (
+                        <div key={i} className={`display overflow-hidden text-[5.4vw] ${i === 0 ? 'text-right' : 'col-start-3'}`}>
+                            <span data-hero-line className="inline-block">
+                                {half}
+                            </span>
+                        </div>
+                    ))}
                 </div>
 
-                <div data-from="0" data-to="0.1" className={chapter}>
+                <div ref={words} data-from="0" data-to="0.1" className={`${chapter} max-lg:max-w-none`}>
+                    <p aria-hidden className="display short:mb-2 short:text-[7.6vw] mb-4 overflow-hidden text-[min(15vw,6rem)] lg:hidden">
+                        <span data-hero-line className="block">
+                            {first}
+                        </span>
+                    </p>
                     {settings.hero_subtitle && (
-                        <p data-hero-meta className={`${spec} text-lg`}>
+                        <p data-hero-meta className={`${spec} short:text-[15px] short:leading-snug max-w-[36ch]`}>
                             {settings.hero_subtitle}
                         </p>
                     )}
-                    <div data-hero-meta className="mt-6 flex flex-wrap gap-3">
+                    <div data-hero-meta className="short:mt-3 mt-6 flex flex-wrap gap-3">
                         <SectionLink to="/pesan" className={primaryButton}>
                             {c.hero_order}
                         </SectionLink>
@@ -353,7 +374,7 @@ function Story({ settings }: { settings: SiteSettings }) {
                 </div>
 
                 <div data-from="0.9" data-to="1" style={later} className={chapter}>
-                    <p className="display text-[clamp(2.6rem,6vw,5.5rem)]">{closing}</p>
+                    <p className="display text-[clamp(min(9vw,2.6rem),6vw,5.5rem)]">{closing}</p>
                     <div className="mt-6 flex flex-wrap gap-3">
                         <SectionLink to="/pesan" className={primaryButton}>
                             {c.hero_order}
@@ -368,73 +389,102 @@ function Story({ settings }: { settings: SiteSettings }) {
     );
 }
 
-// The bench where the work happens, framed like a photo in the viewfinder.
-function About({ title, image }: { title: string; image: string }) {
-    if (!image) return null;
-
+// The bench where the work happens, with tools the visitor can pick up and move around.
+function About({ title, image, brand }: { title: string; image: string; brand: string }) {
     return (
-        <section id="tentang" className="scroll-mt-0 px-5 py-20 sm:px-8 md:py-32">
-            <figure className={shell}>
-                <div data-wipe className="relative overflow-hidden rounded-[6px]">
-                    <img
-                        data-parallax
-                        src={image}
-                        alt={title}
-                        loading="lazy"
-                        className="aspect-[4/3] w-full scale-[1.12] object-cover sm:aspect-[16/9]"
-                    />
-                </div>
-                <figcaption className="display mt-5 overflow-hidden pb-[0.05em] text-[clamp(1.8rem,4vw,3.5rem)]">
-                    <span data-reveal className="block">
-                        {title}
-                    </span>
-                </figcaption>
-            </figure>
+        <section id="tentang" className="scroll-mt-0 overflow-hidden pt-20 pb-16 sm:pb-20 md:pt-32 md:pb-24">
+            <h2 className={`${shell} display overflow-hidden px-5 pb-[0.05em] text-[clamp(min(9vw,2.6rem),7vw,6.5rem)] sm:px-8 xl:px-0`}>
+                <span data-reveal className="block">
+                    {title}
+                </span>
+            </h2>
+            <Workbench brand={brand} photo={image} photoAlt={title} ground={ground} />
         </section>
     );
 }
 
-// Jobs that came in broken and went home working, each with what was wrong and what was done.
+// Jobs that came in broken and went home working: a list beside one large photo, which lights up for the job picked.
+// On small screens the photo opens under its own row instead.
 function Work({ title, cta, items, onCta }: { title: string; cta: string; items: Showcase[]; onCta: () => void }) {
+    const [active, setActive] = useState(0);
     if (items.length === 0) return null;
 
     return (
-        <section id="hasil" className="scroll-mt-0 border-t border-white/10 px-5 py-20 sm:px-8 md:py-32">
+        <section id="hasil" className="scroll-mt-0 border-t border-white/10 px-5 py-16 sm:px-8 sm:py-20 md:py-32">
             <div className={shell}>
                 <SectionHead title={title} />
-                <ul data-stagger className="mt-10 grid gap-5 sm:grid-cols-2 md:mt-14 lg:grid-cols-3">
-                    {items.map((item) => (
-                        <li key={item.id} className="overflow-hidden rounded-[6px] border border-white/10 bg-[#1b1b1b]">
-                            <figure>
-                                {item.image_url && (
-                                    <div className="relative overflow-hidden">
-                                        <img
-                                            src={item.image_url}
-                                            alt={item.title}
-                                            loading="lazy"
-                                            className="aspect-[4/3] w-full object-cover transition-transform duration-700 ease-out hover:scale-[1.03]"
+                {/* The last row takes the height the photo has over the list, so the rows keep their size. */}
+                <div
+                    data-stagger
+                    className="mt-10 md:mt-14 lg:grid lg:grid-cols-12 lg:gap-x-12"
+                    style={{ gridTemplateRows: `repeat(${items.length}, auto) 1fr` }}
+                >
+                    {items.map((item, i) => {
+                        const open = i === active;
+                        return (
+                            <Fragment key={item.id}>
+                                <h3 className="border-t border-white/10 lg:col-span-5 lg:col-start-1" style={{ gridRow: i + 1 }}>
+                                    <button
+                                        type="button"
+                                        aria-expanded={open}
+                                        aria-controls={`hasil-${item.id}`}
+                                        onMouseEnter={() => window.matchMedia('(min-width: 1024px)').matches && setActive(i)}
+                                        onClick={(e) => {
+                                            const row = e.currentTarget;
+                                            setActive(i);
+                                            // The row above closing can pull this one off the screen.
+                                            window.setTimeout(() => row.scrollIntoView({ block: 'nearest', behavior: scrollMotion() }), 550);
+                                        }}
+                                        className={`flex w-full scroll-mt-24 items-center gap-4 py-5 text-left transition-colors duration-300 ${open ? 'text-white' : 'text-white/50 hover:text-white'}`}
+                                    >
+                                        <span
+                                            aria-hidden
+                                            className={`size-2 shrink-0 rounded-full transition-all duration-500 ${open ? 'bg-[color-mix(in_srgb,var(--brand)_70%,#ff4050)] shadow-[0_0_14px_3px_var(--brand)]' : 'bg-white/20'}`}
                                         />
+                                        <span className="flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                                            <span className="display text-[clamp(1.5rem,2.3vw,2rem)] leading-tight">{item.title}</span>
+                                            {item.subtitle && <span className={`font-mono text-[13px] ${accent}`}>{item.subtitle}</span>}
+                                        </span>
+                                    </button>
+                                </h3>
+                                <div
+                                    id={`hasil-${item.id}`}
+                                    className="lg:sticky lg:top-24 lg:col-span-7 lg:col-start-6 lg:self-start"
+                                    style={{ gridRow: `1 / span ${items.length + 1}` }}
+                                >
+                                    <div
+                                        className={`grid transition-[grid-template-rows,opacity,visibility] duration-500 ease-out lg:grid-rows-[1fr] ${open ? 'grid-rows-[1fr]' : 'invisible grid-rows-[0fr] opacity-0'}`}
+                                    >
+                                        <div className="min-h-0 overflow-hidden">
+                                            {item.image_url && (
+                                                <img
+                                                    src={item.image_url}
+                                                    alt={item.title}
+                                                    loading="lazy"
+                                                    className={`aspect-[16/10] w-full rounded-[6px] object-cover transition-[filter] duration-1000 ease-out ${open ? '' : 'brightness-[0.2] grayscale'}`}
+                                                />
+                                            )}
+                                            {item.description && <p className={`${spec} max-w-[60ch] pt-5 pb-8 lg:pb-0`}>{item.description}</p>}
+                                        </div>
                                     </div>
-                                )}
-                                <figcaption className="p-5 sm:p-6">
-                                    <h3 className="text-xl leading-snug font-semibold">{item.title}</h3>
-                                    {item.subtitle && <p className={`mt-1 font-mono text-[13px] ${accent}`}>{item.subtitle}</p>}
-                                    {item.description && <p className="mt-3 text-base leading-relaxed text-white/75">{item.description}</p>}
-                                </figcaption>
-                            </figure>
-                        </li>
-                    ))}
-                </ul>
-                <button type="button" onClick={onCta} className={`${outlineButton} mt-12`}>
-                    {cta}
-                </button>
+                                </div>
+                            </Fragment>
+                        );
+                    })}
+                    <div className="border-t border-white/10 pt-8 lg:col-span-5 lg:col-start-1" style={{ gridRow: items.length + 1 }}>
+                        <button type="button" onClick={onCta} className={outlineButton}>
+                            {cta}
+                        </button>
+                    </div>
+                </div>
             </div>
         </section>
     );
 }
 
 // The services as photos stood side by side like the layers of a film, each named below with where its price starts.
-// On large screens they start stacked and spread out as the page scrolls. Then the full list, which fills the order form.
+// They start stacked and spread out as the page scrolls. Then the full list, which fills the order form.
+// Smaller screens skip the row of photos and show each one in the list instead.
 function PriceList({ settings, services, onOrder }: { settings: SiteSettings; services: Service[]; onOrder: (id: number) => void }) {
     const c = settings.content;
     const categories = useMemo(() => ['Semua', ...new Set(services.map((s) => s.category))], [services]);
@@ -473,7 +523,7 @@ function PriceList({ settings, services, onOrder }: { settings: SiteSettings; se
     };
 
     return (
-        <section id="layanan" className="scroll-mt-0 border-t border-white/10 px-5 py-20 sm:px-8 md:py-32 lg:pt-0">
+        <section id="layanan" className="scroll-mt-0 border-t border-white/10 px-5 py-16 sm:px-8 sm:py-20 md:py-32 lg:pt-0">
             {/* Title and photos share one screen, held while the photos spread. */}
             <div ref={screen} className="lg:flex lg:h-svh lg:flex-col lg:justify-center lg:gap-[8svh] lg:pt-16">
                 <div className={`${shell} w-full`}>
@@ -481,17 +531,10 @@ function PriceList({ settings, services, onOrder }: { settings: SiteSettings; se
                 </div>
 
                 {layers.length > 2 && (
-                    <div
-                        ref={fan}
-                        className="relative -mx-5 mt-12 overflow-x-auto px-5 [scrollbar-width:none] sm:-mx-8 sm:px-8 lg:mx-0 lg:mt-0 lg:flex lg:justify-center lg:overflow-visible lg:px-0"
-                    >
-                        <ul className="flex w-max items-start gap-5 lg:gap-[2vw]">
+                    <div ref={fan} className="relative hidden justify-center lg:flex">
+                        <ul className="flex w-max items-start gap-[2vw]">
                             {layers.map((s) => (
-                                <li
-                                    key={s.id}
-                                    data-layer
-                                    className="relative flex w-[120px] flex-col items-center text-center lg:w-[9.5vw] lg:max-w-[160px]"
-                                >
+                                <li key={s.id} data-layer className="relative flex w-[9.5vw] max-w-[160px] flex-col items-center text-center">
                                     <button
                                         type="button"
                                         onClick={() => onOrder(s.id)}
@@ -517,31 +560,37 @@ function PriceList({ settings, services, onOrder }: { settings: SiteSettings; se
                 )}
             </div>
 
-            <div className={`${shell} mt-16 lg:mt-12`}>
-                <div className="flex flex-wrap gap-x-6 gap-y-2 border-b border-white/10 pb-3">
+            <div className={`${shell} mt-8 lg:mt-12`}>
+                <div className="flex gap-2 border-white/10 [scrollbar-width:none] max-lg:-mx-5 max-lg:overflow-x-auto max-lg:px-5 max-lg:pb-4 sm:max-lg:-mx-8 sm:max-lg:px-8 lg:gap-6 lg:border-b lg:pb-3">
                     {categories.map((name) => (
                         <button
                             key={name}
                             type="button"
                             aria-pressed={name === category}
-                            onClick={() => pick(name)}
-                            className={`font-mono text-[13px] transition-colors ${name === category ? 'text-white' : 'text-white/55 hover:text-white'}`}
+                            onClick={(e) => {
+                                pick(name);
+                                e.currentTarget.scrollIntoView({ inline: 'center', block: 'nearest', behavior: scrollMotion() });
+                            }}
+                            className={`shrink-0 whitespace-nowrap transition-colors max-lg:min-h-11 max-lg:rounded-full max-lg:border max-lg:px-4 max-lg:text-[15px] lg:font-mono lg:text-[13px] ${name === category ? 'max-lg:border-white max-lg:bg-white max-lg:text-black lg:text-white' : 'max-lg:border-white/25 max-lg:text-white/85 lg:text-white/55 lg:hover:text-white'}`}
                         >
                             {name}
                         </button>
                     ))}
                 </div>
 
-                <ul ref={list} className="divide-y divide-white/10 border-b border-white/10">
+                <ul ref={list} className="divide-y divide-white/10 border-b border-white/10 max-lg:border-t">
                     {shown.map((service) => (
                         <li key={service.id}>
                             <button
                                 type="button"
                                 onClick={() => onOrder(service.id)}
-                                className="group grid w-full grid-cols-[minmax(0,1fr)_auto] items-baseline gap-4 py-5 text-left sm:grid-cols-[10rem_minmax(0,1fr)_auto] sm:gap-8"
+                                className="group grid w-full grid-cols-[5.25rem_minmax(0,1fr)] gap-x-4 gap-y-1.5 py-4 text-left sm:grid-cols-[5.25rem_minmax(0,1fr)_auto] sm:items-center sm:gap-x-8 lg:grid-cols-[10rem_minmax(0,1fr)_auto] lg:items-baseline lg:py-5"
                             >
-                                <span className={`${label} max-sm:hidden`}>{service.category}</span>
-                                <span className="min-w-0">
+                                <span className="row-span-2 aspect-square self-center overflow-hidden rounded-[4px] bg-white/5 sm:row-span-1 lg:hidden">
+                                    {service.image_url && <img src={service.image_url} alt="" loading="lazy" className="size-full object-cover" />}
+                                </span>
+                                <span className={`${label} max-lg:hidden`}>{service.category}</span>
+                                <span className="min-w-0 max-sm:self-end">
                                     <span className="block text-lg leading-snug font-semibold decoration-white/40 underline-offset-4 group-hover:underline">
                                         {service.name}
                                     </span>
@@ -549,7 +598,7 @@ function PriceList({ settings, services, onOrder }: { settings: SiteSettings; se
                                         <span className="mt-1 line-clamp-2 block text-base leading-snug text-white/70">{service.description}</span>
                                     )}
                                 </span>
-                                <span className="text-right font-mono text-[13px] whitespace-nowrap tabular-nums">{price(service)}</span>
+                                <span className="font-mono text-[13px] whitespace-nowrap tabular-nums sm:text-right">{price(service)}</span>
                             </button>
                         </li>
                     ))}
@@ -565,7 +614,7 @@ function Testimonials({ title, items }: { title: string; items: Testimonial[] })
     if (items.length === 0) return null;
 
     return (
-        <section id="testimoni" className="scroll-mt-0 border-t border-white/10 px-5 py-20 sm:px-8 md:py-32">
+        <section id="testimoni" className="scroll-mt-0 border-t border-white/10 px-5 py-16 sm:px-8 sm:py-20 md:py-32">
             <div className={shell}>
                 <SectionHead title={title} />
                 <ul data-stagger className="mt-10 grid gap-5 md:mt-14 md:grid-cols-2 lg:grid-cols-3">
@@ -591,10 +640,10 @@ function LocationSection({ settings, lat, lng }: { settings: SiteSettings; lat: 
     const c = settings.content;
 
     return (
-        <section id="lokasi" className="scroll-mt-0 border-t border-white/10 px-5 py-20 sm:px-8 md:py-32">
+        <section id="lokasi" className="scroll-mt-0 border-t border-white/10 px-5 py-16 sm:px-8 sm:py-20 md:py-32">
             <div className={`${shell} grid gap-10 lg:grid-cols-12 lg:gap-8`}>
                 <div className="lg:col-span-4">
-                    <h2 className="display overflow-hidden pb-[0.05em] text-[clamp(2.6rem,5vw,4.5rem)]">
+                    <h2 className="display overflow-hidden pb-[0.05em] text-[clamp(min(9vw,2.6rem),5vw,4.5rem)]">
                         <span data-reveal className="block">
                             {c.location_title}
                         </span>
@@ -675,6 +724,23 @@ function Footer({ settings }: { settings: SiteSettings }) {
     );
 }
 
+// text-base or larger on phones: iOS zooms the whole page into any input smaller than 16px.
+const input = 'mt-1 w-full border-0 bg-transparent p-0 text-[17px] leading-relaxed text-white outline-none placeholder:text-white/45';
+
+// One box of the order form, which is ruled like the title block in the corner of a technical drawing.
+// The whole box is the label, so a click anywhere in it lands in the field.
+function Cell({ name, error, className = '', children }: { name: string; error?: string; className?: string; children: ReactNode }) {
+    return (
+        <label
+            className={`block border-t border-white/15 px-5 pt-3.5 pb-3 transition-[background-color,box-shadow] duration-200 focus-within:bg-white/[0.06] focus-within:shadow-[inset_3px_0_0_0_color-mix(in_srgb,var(--brand)_70%,white)] sm:px-6 ${className}`}
+        >
+            <span className="block text-[14px] text-white/70">{name}</span>
+            {children}
+            {error && <span className={`mt-1 block text-sm ${accent}`}>{error}</span>}
+        </label>
+    );
+}
+
 export default function Welcome({ services, showcases, testimonials }: { services: Service[]; showcases: Showcase[]; testimonials: Testimonial[] }) {
     const { settings, errors: pageErrors } = usePage<SharedData>().props;
     const c = settings.content;
@@ -752,19 +818,6 @@ export default function Welcome({ services, showcases, testimonials }: { service
                 .from('[data-hero-meta]', { y: 14, opacity: 0, duration: 0.8, stagger: 0.08 }, 0.5)
                 .from('[data-nav]', { yPercent: -160, duration: 0.8 }, 0.4);
 
-            // Photos drift a little slower than the page, as if seen through a window.
-            gsap.utils.toArray<HTMLElement>('[data-parallax]').forEach((img) =>
-                gsap.fromTo(
-                    img,
-                    { yPercent: -5 },
-                    {
-                        yPercent: 5,
-                        ease: 'none',
-                        scrollTrigger: { trigger: img.parentElement, start: 'top bottom', end: 'bottom top', scrub: true },
-                    },
-                ),
-            );
-
             // Below the opening, in the same spirit: titles rise out of a mask, photos open from the bottom like a shutter,
             // lists come in one after another and rules draw across.
             const enter = (trigger: Element) => ({ trigger, start: 'top 85%' });
@@ -791,16 +844,20 @@ export default function Welcome({ services, showcases, testimonials }: { service
                     gsap.from(el, { scaleX: 0, transformOrigin: 'left center', duration: 1.4, ease: 'expo.inOut', scrollTrigger: enter(el) }),
                 );
 
-            // The service slip feeds out of the slot in small steps, the way a receipt printer does.
-            gsap.from('[data-ticket]', {
-                yPercent: -100,
-                duration: 1.5,
-                ease: 'steps(30)',
-                scrollTrigger: { trigger: '[data-printer]', start: 'top 72%', toggleActions: 'play none none reverse' },
+            // Whatever changes the page's height (fonts, a filtered list, an opened row) moves everything measured above.
+            // Left unmeasured, sections further down would never notice they are on screen and stay hidden.
+            let timer = 0;
+            const observer = new ResizeObserver(() => {
+                window.clearTimeout(timer);
+                // true: waits for a scroll in progress to finish.
+                timer = window.setTimeout(() => ScrollTrigger.refresh(true), 200);
             });
-
-            // Web fonts change how headings wrap, which moves everything measured above.
-            document.fonts?.ready.then(() => ScrollTrigger.refresh());
+            const main = document.querySelector('main');
+            if (main) observer.observe(main);
+            return () => {
+                window.clearTimeout(timer);
+                observer.disconnect();
+            };
         });
         return () => mm.revert();
     }, []);
@@ -810,29 +867,30 @@ export default function Welcome({ services, showcases, testimonials }: { service
             <Head title={`${c.seo_title} | ${settings.site_name}`} />
 
             <SiteNav settings={settings} hasWork={showcases.length > 0} />
-            <Hud />
 
             <main>
                 <Story settings={settings} />
-                <About title={c.scroll_title} image={settings.scroll_image_url} />
+                <About title={c.scroll_title} image={settings.scroll_image_url} brand={settings.primary_color} />
                 <Work title={c.showcase_title} cta={c.showcase_cta} items={showcases} onCta={goToForm} />
                 <BeforeAfter title={c.compare_title} items={showcases.filter((s) => s.image_url && s.before_image_url)} />
                 <PriceList settings={settings} services={services} onOrder={orderService} />
                 <Steps id="cara-kerja" title={c.steps_title} steps={steps} />
                 <Testimonials title={c.testimonials_title} items={testimonials} />
 
-                <section id="pesan" className="relative scroll-mt-0 border-t border-white/10 px-5 py-20 sm:px-8 md:py-32">
-                    <div className={`${shell} grid gap-10 lg:grid-cols-12 lg:gap-8`}>
-                        <div className="lg:sticky lg:top-24 lg:col-span-6 lg:self-start">
-                            <h2 className="display overflow-hidden pb-[0.05em] text-[clamp(2.6rem,6vw,5.5rem)]">
-                                <span data-reveal className="block">
-                                    {c.order_title}
-                                </span>
-                            </h2>
+                <section id="pesan" className="relative scroll-mt-0 border-t border-white/10 px-5 py-16 sm:px-8 sm:py-20 md:py-32">
+                    <div className={`${shell} grid gap-8 lg:grid-cols-12`}>
+                        <div className="contents lg:sticky lg:top-24 lg:col-span-6 lg:block lg:self-start">
                             <div>
+                                <h2 className="display overflow-hidden pb-[0.05em] text-[clamp(min(9vw,2.6rem),6vw,5.5rem)]">
+                                    <span data-reveal className="block">
+                                        {c.order_title}
+                                    </span>
+                                </h2>
                                 <p className={`${spec} mt-5 max-w-[40ch]`}>{c.order_text}</p>
+                            </div>
+                            <div className="max-lg:order-1">
                                 {/* How else to reach the shop, for anyone who would rather not fill in a form. */}
-                                <dl className="mt-8 grid gap-5 border-t border-white/10 pt-6 text-[15px] sm:grid-cols-2">
+                                <dl className="grid gap-5 border-white/10 text-[15px] sm:grid-cols-2 lg:mt-8 lg:border-t lg:pt-6">
                                     {settings.whatsapp && (
                                         <div>
                                             <dt className={label}>WhatsApp</dt>
@@ -861,128 +919,118 @@ export default function Welcome({ services, showcases, testimonials }: { service
                             </div>
                         </div>
 
-                        <div data-printer className="lg:col-span-6 xl:col-span-5 xl:col-start-8">
-                            <Printer />
-                            <div className="-mt-3 overflow-hidden px-4 sm:px-5">
-                                <form data-ticket onSubmit={submit} className="text-ink bg-white px-5 pt-7 pb-10 sm:px-7" style={tornEdge}>
-                                    <div className="border-ink/40 flex items-center justify-between gap-3 border-b border-dashed pb-4">
-                                        <div className="flex items-center gap-3">
-                                            <Logo settings={settings} className="size-10 shrink-0" />
-                                            <span className="poster text-[1.6rem] leading-none whitespace-nowrap sm:text-[2rem]">
-                                                {c.order_ticket}
-                                            </span>
-                                        </div>
-                                        <span className="text-ink/60 text-sm whitespace-nowrap tabular-nums">
-                                            {new Date().toLocaleDateString('id-ID')}
-                                        </span>
-                                    </div>
-
-                                    {sentNota && (
-                                        <p className="bg-ink mt-4 rounded-[10px] px-4 py-3 text-sm text-white">
-                                            <span>
-                                                Tercatat dengan nomor nota #{sentNota}.{' '}
-                                                {settings.whatsapp ? 'Membuka WhatsApp…' : 'Kami akan menghubungi Anda.'}{' '}
-                                                <Link href={route('track', { nota: sentNota })} className="underline">
-                                                    Cek status
-                                                </Link>
-                                            </span>
-                                        </p>
-                                    )}
-
-                                    {/* Off-screen rather than display:none: bots skip fields that are plainly hidden. */}
-                                    <input
-                                        name="website"
-                                        aria-hidden
-                                        tabIndex={-1}
-                                        autoComplete="off"
-                                        className="absolute left-[-9999px]"
-                                        value={data.website}
-                                        onChange={(e) => setData('website', e.target.value)}
-                                    />
-
-                                    <div className="mt-5 space-y-5">
-                                        <label className="block">
-                                            <span className={fieldLabel}>Layanan</span>
-                                            <select className={field} value={data.service_id} onChange={(e) => setData('service_id', e.target.value)}>
-                                                <option value="">Belum tahu / lainnya</option>
-                                                {services.map((s) => (
-                                                    <option key={s.id} value={s.id}>
-                                                        {s.name}
-                                                    </option>
-                                                ))}
-                                            </select>
-                                        </label>
-                                        <div className="grid gap-5 sm:grid-cols-2">
-                                            <label className="block">
-                                                <span className={fieldLabel}>Nama</span>
-                                                <input
-                                                    className={field}
-                                                    value={data.name}
-                                                    onChange={(e) => setData('name', e.target.value)}
-                                                    required
-                                                    maxLength={100}
-                                                    autoComplete="name"
-                                                />
-                                                {errors.name && <span className="text-brand mt-1 block text-xs">{errors.name}</span>}
-                                            </label>
-                                            <label className="block">
-                                                <span className={fieldLabel}>No. HP / WhatsApp</span>
-                                                <input
-                                                    className={field}
-                                                    type="tel"
-                                                    value={data.phone}
-                                                    onChange={(e) => setData('phone', e.target.value)}
-                                                    required
-                                                    maxLength={20}
-                                                    autoComplete="tel"
-                                                />
-                                                {errors.phone && <span className="text-brand mt-1 block text-xs">{errors.phone}</span>}
-                                            </label>
-                                        </div>
-                                        <label className="block">
-                                            <span className={fieldLabel}>Merek / tipe alat</span>
-                                            <input
-                                                className={field}
-                                                value={data.device}
-                                                onChange={(e) => setData('device', e.target.value)}
-                                                required
-                                                maxLength={100}
-                                                placeholder="mis. TV Samsung 43 inci"
-                                            />
-                                            {errors.device && <span className="text-brand mt-1 block text-xs">{errors.device}</span>}
-                                        </label>
-                                        <label className="block">
-                                            <span className={fieldLabel}>Keluhan</span>
-                                            {/* Ruled like a paper form: the rules line up with the text. */}
-                                            <textarea
-                                                className="placeholder:text-ink/35 focus:border-brand border-ink/35 text-ink w-full resize-y rounded-none border-0 border-b bg-[repeating-linear-gradient(transparent,transparent_31px,rgb(14_16_19/0.18)_31px,rgb(14_16_19/0.18)_32px)] text-base leading-8 outline-none sm:text-[15px]"
-                                                rows={3}
-                                                value={data.complaint}
-                                                onChange={(e) => setData('complaint', e.target.value)}
-                                                required
-                                                maxLength={1000}
-                                                placeholder="mis. ada suara, tapi gambarnya hilang"
-                                            />
-                                            {errors.complaint && <span className="text-brand mt-1 block text-xs">{errors.complaint}</span>}
-                                        </label>
-                                    </div>
-
-                                    {/* Not tied to one field: the page was open too long, too many tries, or the chosen service was just removed. */}
-                                    {(pageErrors.form || errors.service_id || errors.website) && (
-                                        <p role="alert" className="text-brand mt-5 text-sm font-medium">
-                                            {pageErrors.form || errors.service_id || errors.website}
-                                        </p>
-                                    )}
-
-                                    <button
-                                        disabled={processing}
-                                        className={`${wipe} bg-brand before:bg-ink mt-6 flex w-full items-center justify-center gap-2 rounded-full px-5 py-4 font-semibold text-white disabled:opacity-60`}
-                                    >
-                                        {processing ? 'Mengirim…' : c.order_button}
-                                    </button>
-                                </form>
+                        <form
+                            data-wipe
+                            onSubmit={submit}
+                            className="overflow-hidden rounded-[6px] border border-white/15 bg-[#1b1b1b] [color-scheme:dark] lg:col-span-6"
+                        >
+                            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-5 py-4 sm:px-6">
+                                <div className="flex items-center gap-2 sm:gap-3">
+                                    <Logo dark settings={settings} className="size-10 shrink-0 sm:size-12" />
+                                    <h3 className="display text-[1.4rem] whitespace-nowrap sm:text-[2rem]">{c.order_ticket}</h3>
+                                </div>
+                                <span className="text-sm whitespace-nowrap text-white/70 tabular-nums sm:text-[15px]">
+                                    {new Date().toLocaleDateString('id-ID')}
+                                </span>
                             </div>
-                        </div>
+
+                            {sentNota && (
+                                <p role="status" className="text-ink bg-white px-5 py-4 text-[15px] sm:px-6">
+                                    Tercatat dengan nomor nota #{sentNota}. {settings.whatsapp ? 'Membuka WhatsApp…' : 'Kami akan menghubungi Anda.'}{' '}
+                                    <Link href={route('track', { nota: sentNota })} className="font-semibold underline underline-offset-4">
+                                        Cek status
+                                    </Link>
+                                </p>
+                            )}
+
+                            {/* Off-screen rather than display:none: bots skip fields that are plainly hidden. */}
+                            <input
+                                name="website"
+                                aria-hidden
+                                tabIndex={-1}
+                                autoComplete="off"
+                                className="absolute left-[-9999px]"
+                                value={data.website}
+                                onChange={(e) => setData('website', e.target.value)}
+                            />
+
+                            <Cell name="Layanan" className="relative">
+                                <select
+                                    className={`${input} cursor-pointer appearance-none pr-8 [&>option]:bg-[#1b1b1b]`}
+                                    value={data.service_id}
+                                    onChange={(e) => setData('service_id', e.target.value)}
+                                >
+                                    <option value="">Belum tahu / lainnya</option>
+                                    {services.map((s) => (
+                                        <option key={s.id} value={s.id}>
+                                            {s.name}
+                                        </option>
+                                    ))}
+                                </select>
+                                <span
+                                    aria-hidden
+                                    className="pointer-events-none absolute right-6 bottom-6 size-2.5 rotate-45 border-r-2 border-b-2 border-white/70"
+                                />
+                            </Cell>
+                            <div className="grid sm:grid-cols-2">
+                                <Cell name="Nama" error={errors.name}>
+                                    <input
+                                        className={input}
+                                        value={data.name}
+                                        onChange={(e) => setData('name', e.target.value)}
+                                        required
+                                        maxLength={100}
+                                        autoComplete="name"
+                                    />
+                                </Cell>
+                                <Cell name="No. HP / WhatsApp" error={errors.phone} className="sm:border-l">
+                                    <input
+                                        className={input}
+                                        type="tel"
+                                        value={data.phone}
+                                        onChange={(e) => setData('phone', e.target.value)}
+                                        required
+                                        maxLength={20}
+                                        autoComplete="tel"
+                                    />
+                                </Cell>
+                            </div>
+                            <Cell name="Merek / tipe alat" error={errors.device}>
+                                <input
+                                    className={input}
+                                    value={data.device}
+                                    onChange={(e) => setData('device', e.target.value)}
+                                    required
+                                    maxLength={100}
+                                    placeholder="mis. TV Samsung 43 inci"
+                                />
+                            </Cell>
+                            <Cell name="Keluhan" error={errors.complaint}>
+                                <textarea
+                                    className={`${input} block resize-y`}
+                                    rows={4}
+                                    value={data.complaint}
+                                    onChange={(e) => setData('complaint', e.target.value)}
+                                    required
+                                    maxLength={1000}
+                                    placeholder="mis. ada suara, tapi gambarnya hilang"
+                                />
+                            </Cell>
+
+                            {/* Not tied to one field: the page was open too long, too many tries, or the chosen service was just removed. */}
+                            {(pageErrors.form || errors.service_id || errors.website) && (
+                                <p role="alert" className={`border-t border-white/15 px-5 py-4 text-[15px] font-medium sm:px-6 ${accent}`}>
+                                    {pageErrors.form || errors.service_id || errors.website}
+                                </p>
+                            )}
+
+                            <button
+                                disabled={processing}
+                                className={`${wipe} bg-brand hover:text-ink focus-visible:text-ink w-full px-5 py-5 text-lg font-semibold text-white before:bg-white focus-visible:outline-none focus-visible:before:scale-y-100 disabled:opacity-60`}
+                            >
+                                {processing ? 'Mengirim…' : c.order_button}
+                            </button>
+                        </form>
                     </div>
                 </section>
 

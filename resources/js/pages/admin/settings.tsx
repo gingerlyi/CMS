@@ -263,12 +263,12 @@ export default function SiteSettings() {
 
                         <Group
                             id="kenali"
-                            description="Kalimat besar di bawah hero, lalu foto bengkel dengan keterangannya. Foto lebar paling pas; foto ini juga ikut tampil di slide hero."
+                            description="Kalimat saat HP terurai di pembuka, lalu judul meja kerja 3D. Foto bengkel tampil di halaman login, dan menggantikan meja 3D kalau browser pengunjung tidak bisa menampilkannya."
                         >
-                            {contentField('about_text', 'Kalimat besar', true)}
-                            {contentField('scroll_title', 'Keterangan di bawah gambar')}
+                            {contentField('about_text', 'Kalimat di pembuka', true)}
+                            {contentField('scroll_title', 'Judul meja kerja')}
                             <div className="grid gap-2">
-                                <Label htmlFor="scroll_image">Gambar</Label>
+                                <Label htmlFor="scroll_image">Foto bengkel</Label>
                                 <img src={scrollPreview} alt="" className="aspect-video w-full border object-cover" />
                                 <Input
                                     id="scroll_image"

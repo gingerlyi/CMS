@@ -87,9 +87,9 @@ export function BeforeAfter({ title, items }: { title: string; items: Showcase[]
     if (items.length === 0) return null;
 
     return (
-        <section id="sebelum-sesudah" className="relative scroll-mt-0 border-t border-white/10 px-5 py-20 text-white sm:px-8 md:py-32">
+        <section id="sebelum-sesudah" className="relative scroll-mt-0 border-t border-white/10 px-5 pt-20 pb-16 sm:pb-20 text-white sm:px-8 md:py-32">
             <div className="mx-auto max-w-[1240px]">
-                <h2 className="display overflow-hidden pb-[0.05em] text-[clamp(2.6rem,7vw,6.5rem)]">
+                <h2 className="display overflow-hidden pb-[0.05em] text-[clamp(min(9vw,2.6rem),7vw,6.5rem)]">
                     <span data-reveal className="block">
                         {title}
                     </span>

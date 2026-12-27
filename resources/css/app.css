@@ -7,13 +7,14 @@
 @custom-variant dark (&:is(.dark *));
 
 /* Self-hosted so the first paint does not wait on another server. Browsers only download the weights a page uses. */
-/* Headlines: the condensed cut of Saira, the family the logo's name is set in. */
-/* Headlines: Saira at its normal width, semibold. Rounder and friendlier than the condensed cut. */
+/* Headlines: Barlow Condensed, drawn after road signs and number plates. It is narrow, so size-adjust sets it larger
+   everywhere: as wide as an ordinary face at the same size, but about a third taller and easier to read. */
 @font-face {
-    font-family: 'Saira';
-    font-weight: 600;
+    font-family: 'Barlow Condensed';
+    font-weight: 700;
     font-display: swap;
-    src: url('/fonts/saira-600.woff2') format('woff2');
+    size-adjust: 125%;
+    src: url('/fonts/barlow-condensed-700.woff2') format('woff2');
 }
 /* The shop name beside the logo. */
 @font-face {
@@ -56,7 +57,7 @@
 @theme {
     --font-sans: 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
     --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    --font-display: 'Saira', ui-sans-serif, system-ui, sans-serif;
+    --font-display: 'Barlow Condensed', ui-sans-serif, system-ui, sans-serif;
 
     --radius-lg: var(--radius);
     --radius-md: calc(var(--radius) - 2px);
@@ -123,25 +124,29 @@
     }
 }
 
-/* Headline type on the landing page. */
+/* A phone held sideways. */
+@custom-variant short (@media (max-height: 500px));
+
+/* Headline type in sentence case. */
 @utility poster {
     font-family: var(--font-display);
-    font-weight: 600;
-    line-height: 1.08;
-    letter-spacing: -0.02em;
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: -0.005em;
     text-wrap: balance;
 }
 
-/* The shop name beside the logo: upright, in the headline face, sized to sit as one block with the mark. */
 /* Huge capitals for the opening line and section titles on the dark landing page. */
 @utility display {
     font-family: var(--font-display);
-    font-weight: 600;
-    line-height: 0.88;
-    letter-spacing: -0.015em;
+    font-weight: 700;
+    line-height: 1.04;
+    letter-spacing: -0.005em;
     text-transform: uppercase;
+    text-wrap: balance;
 }
 
+/* The shop name beside the logo. */
 @utility logotype {
     font-family: 'Saira Condensed', var(--font-display);
     font-weight: 700;

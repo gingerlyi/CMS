@@ -189,9 +189,10 @@ export function MobileNavLink({
                 initial={{ y: '105%' }}
                 animate={{ y: 0 }}
                 transition={{ duration: 0.7, ease: easeOut, delay: 0.1 + index * 0.05 }}
-                className="block py-2.5"
+                className="block py-3.5"
             >
-                <span className={cn('poster text-[clamp(2rem,10vw,3rem)]', active && 'text-[color-mix(in_srgb,var(--brand)_55%,white)]')}>{children}</span>
+                {/* Not cn(): it takes the colour for a second font size and drops the first. */}
+                <span className={`display text-[clamp(1.9rem,9vw,2.8rem)] ${active ? 'text-[color-mix(in_srgb,var(--brand)_55%,white)]' : ''}`}>{children}</span>
             </motion.span>
         </a>
     );
