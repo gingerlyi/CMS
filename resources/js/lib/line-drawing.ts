@@ -71,7 +71,27 @@ export function lineDrawing(THREE: Three, ground: string) {
         return g;
     };
 
-    return { keep, roundedBox, cylinder, ink, lineMats, wire, part, dispose: () => trash.forEach((t) => t.dispose()) };
+    // More shapes. Rods lie along y and are drawn with few sides, so their edges show from the side too.
+    const rod = (tip: number, end: number, length: number, sides = 6) => keep(new THREE.CylinderGeometry(tip, end, length, sides));
+    const strokes = (points: number[], mat: LineBasicMaterial) => {
+        const g = keep(new THREE.BufferGeometry());
+        g.setAttribute('position', new THREE.Float32BufferAttribute(points, 3));
+        return new THREE.LineSegments(g, mat);
+    };
+    const curve = (points: [number, number, number][], mat: LineBasicMaterial, steps = 48) => {
+        const path = new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(...p)));
+        return new THREE.Line(keep(new THREE.BufferGeometry().setFromPoints(path.getPoints(steps))), mat);
+    };
+    const bar = (from: [number, number, number], to: [number, number, number], r: number, mat: LineBasicMaterial) => {
+        const a = new THREE.Vector3(...from),
+            b = new THREE.Vector3(...to);
+        const g = wire(rod(r, r, a.distanceTo(b)), mat);
+        g.position.copy(a).lerp(b, 0.5);
+        g.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.sub(a).normalize());
+        return g;
+    };
+
+    return { keep, roundedBox, cylinder, rod, strokes, curve, bar, ink, lineMats, wire, part, dispose: () => trash.forEach((t) => t.dispose()) };
 }
 
 // Runs `frame` on every animation frame, but only while the element is on screen and the tab is visible.

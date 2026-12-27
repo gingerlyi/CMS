@@ -1,17 +1,9 @@
 import { useIsMobile } from '@/hooks/use-mobile';
+import { benchTools, tools } from '@/lib/bench-tools';
 import { drawWhileVisible, lineDrawing } from '@/lib/line-drawing';
-import type { LineBasicMaterial, Object3D } from 'three';
+import { scrollMotion } from '@/lib/utils';
+import type { LineBasicMaterial } from 'three';
 import { useCallback, useEffect, useRef, useState } from 'react';
-
-// What lies on the bench. The scene below draws them in this order.
-const tools = [
-    { name: 'Lampu pembesar', use: 'Menerangi dan memperbesar jalur yang terlalu halus untuk mata.' },
-    { name: 'Multimeter', use: 'Mengukur tegangan dan hambatan, supaya ketahuan jalur mana yang putus atau korslet.' },
-    { name: 'Papan sirkuit', use: 'Komponen yang rusak dicari di sini satu per satu, sebelum diputuskan apa yang diganti.' },
-    { name: 'Solder', use: 'Melepas komponen yang rusak, lalu memasang gantinya.' },
-    { name: 'Obeng presisi', use: 'Membuka sekrup kecil di HP dan laptop tanpa merusak kepalanya.' },
-    { name: 'Pinset', use: 'Memegang komponen dan kabel pita yang terlalu kecil untuk jari.' },
-];
 
 const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
 const smooth = (v: number) => v * v * (3 - 2 * v);
@@ -49,6 +41,7 @@ type Props = {
 export function Workbench({ brand, photo, photoAlt, ground = '#141414' }: Props) {
     const host = useRef<HTMLDivElement>(null);
     const tags = useRef<(HTMLLIElement | null)[]>([]);
+    const names = useRef<HTMLUListElement>(null);
     const [active, setActive] = useState<number | null>(null);
     const [failed, setFailed] = useState(false);
     // A narrower, deeper table on phones, so the tools stay large enough to touch.
@@ -58,6 +51,9 @@ export function Workbench({ brand, photo, photoAlt, ground = '#141414' }: Props)
     const choose = useCallback((i: number | null) => {
         held.current = i;
         setActive(i);
+        // A tool picked up from the table brings its name into the row.
+        const [row, name] = [names.current, i === null ? null : tags.current[i]];
+        if (row && name) row.scrollTo({ left: name.offsetLeft - (row.clientWidth - name.offsetWidth) / 2, behavior: scrollMotion() });
     }, []);
 
     useEffect(() => {
@@ -78,7 +74,8 @@ export function Workbench({ brand, photo, photoAlt, ground = '#141414' }: Props)
             canvas.style.touchAction = 'pan-y';
             el.appendChild(canvas);
 
-            const { keep, roundedBox, cylinder, ink, wire, part, dispose } = lineDrawing(THREE, ground);
+            const drawing = lineDrawing(THREE, ground);
+            const { keep, roundedBox, strokes, ink, wire, part, dispose } = drawing;
             const scene = new THREE.Scene();
             const camera = new THREE.PerspectiveCamera(26, 1, 0.1, 200);
 
@@ -90,29 +87,9 @@ export function Workbench({ brand, photo, photoAlt, ground = '#141414' }: Props)
 
             const red = new THREE.Color(brand).lerp(new THREE.Color('#ffffff'), 0.18).getHex();
 
-            // More shapes. Rods lie along y and are drawn with few sides, so their edges show from the side too.
-            const rod = (tip: number, end: number, length: number, sides = 6) => keep(new THREE.CylinderGeometry(tip, end, length, sides));
-            const strokes = (points: number[], mat: LineBasicMaterial) => {
-                const g = keep(new THREE.BufferGeometry());
-                g.setAttribute('position', new THREE.Float32BufferAttribute(points, 3));
-                return new THREE.LineSegments(g, mat);
-            };
-            const curve = (points: [number, number, number][], mat: LineBasicMaterial, steps = 48) => {
-                const path = new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(...p)));
-                return new THREE.Line(keep(new THREE.BufferGeometry().setFromPoints(path.getPoints(steps))), mat);
-            };
-            const bar = (from: [number, number, number], to: [number, number, number], r: number, mat: LineBasicMaterial) => {
-                const a = new THREE.Vector3(...from),
-                    b = new THREE.Vector3(...to);
-                const g = wire(rod(r, r, a.distanceTo(b)), mat);
-                g.position.copy(a).lerp(b, 0.5);
-                g.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.sub(a).normalize());
-                return g;
-            };
-
             // The table: top, legs, and a mat ruled in squares.
-            const [tableW, tableD] = narrow ? [11.4, 13] : [21, 10.6];
-            const matSpot = narrow ? { x: 0.6, y: -0.3, w: 9, h: 9 } : { x: 0, y: -0.5, w: 11, h: 8 };
+            const [tableW, tableD] = narrow ? [12.6, 20.4] : [27, 13.6];
+            const matSpot = narrow ? { x: 0.3, y: 0.6, w: 9, h: 11 } : { x: 0.3, y: -1, w: 11, h: 9 };
             const tableInk = ink(0xbdbdbd),
                 legInk = ink(0x5a5a5a),
                 matInk = ink(0x707070),
@@ -129,313 +106,11 @@ export function Workbench({ brand, photo, photoAlt, ground = '#141414' }: Props)
             matGroup.position.set(matSpot.x, matSpot.y, 0);
             bench.add(matGroup);
 
-            type Model = {
-                /** Lifted when picked up. */
-                hold: Object3D;
-                /** Stays on the table. */
-                stay?: Object3D;
-                /** Footprint, height and how far it is lifted. */
-                w: number;
-                h: number;
-                tall: number;
-                lift: number;
-                home: [number, number, number];
-                inks: LineBasicMaterial[];
-                /** What the tool does in the hand: k is 0 on the table, 1 picked up; t is seconds. */
-                play?: (k: number, t: number) => void;
-            };
-            // Each tool has its own inks, so it can stand out or step back on its own.
-            const tone = () => ({ main: ink(0xd6d6d6), dim: ink(0x8a8a8a), hot: ink(red) });
-
-            // Magnifier lamp: stands at the back and lights whatever is under its head.
-            const lampReach = narrow ? ([3.1, -3.4] as const) : ([4.6, -3] as const);
-            const lamp = ((): Model => {
-                const { main, dim, hot } = tone();
-                const [hx, hy] = lampReach;
-                const top = 5.2;
-                const hold = part(
-                    wire(cylinder(0.95, 0.22, 32), main, 0, 0, 0.11),
-                    wire(cylinder(0.3, 0.3, 20), dim, 0, 0, 0.35),
-                    bar([0, 0, 0.4], [-0.5, 0.3, 3.6], 0.09, main),
-                    bar([-0.5, 0.3, 3.6], [hx * 0.82, hy * 0.82, top + 0.15], 0.09, main),
-                    wire(cylinder(0.2, 0.36, 16), dim, -0.5, 0.3, 3.6),
-                );
-                const head = part(
-                    wire(cylinder(1.25, 0.34, 48), main),
-                    wire(cylinder(0.98, 0.36, 48), dim),
-                    wire(cylinder(0.92, 0.38, 48), dim),
-                    wire(cylinder(0.12, 0.2, 12), hot, 0, 1.12, 0.16),
-                );
-                head.position.set(hx, hy, top);
-                head.rotation.x = 0.35;
-                hold.add(head);
-                const light = keep(new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false, side: THREE.DoubleSide }));
-                const pool = keep(new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false }));
-                const beamGeo = keep(new THREE.CylinderGeometry(0.95, 2.7, top - 0.2, 48, 1, true));
-                beamGeo.rotateX(Math.PI / 2);
-                const beam = new THREE.Mesh(beamGeo, light);
-                beam.position.set(hx, hy, (top - 0.2) / 2);
-                const spot = new THREE.Mesh(keep(new THREE.CircleGeometry(2.7, 64)), pool);
-                spot.position.set(hx, hy, 0.02);
-                const glow = part(beam, spot);
-                hold.add(glow);
-                return {
-                    hold,
-                    w: 1.9,
-                    h: 1.9,
-                    tall: 3.4,
-                    lift: 0,
-                    home: narrow ? [-3.4, 4.9, 0] : [-4.4, 3.9, 0],
-                    inks: [main, dim, hot],
-                    play: (k) => {
-                        light.opacity = 0.07 * k;
-                        pool.opacity = 0.1 * k;
-                        glow.visible = k > 0.01;
-                    },
-                };
-            })();
-
-            // Multimeter: the dial turns and the display counts up to a reading.
-            const meter = ((): Model => {
-                const { main, dim, hot } = tone();
-                const body = part(
-                    wire(roundedBox(2.3, 3.9, 0.6, 0.32), main, 0, 0, 0.3),
-                    wire(roundedBox(1.9, 3.5, 0.06, 0.2), dim, 0, 0, 0.63),
-                    wire(roundedBox(1.6, 0.95, 0.06, 0.08), main, 0, 1.1, 0.68),
-                );
-                const dial = part(wire(cylinder(0.52, 0.16, 32), main), wire(roundedBox(0.14, 0.86, 0.1, 0.05), hot, 0, 0, 0.12));
-                dial.position.set(0, -0.3, 0.74);
-                body.add(dial);
-                const ticks: number[] = [];
-                for (let i = 0; i < 12; i++) {
-                    const a = (i / 12) * Math.PI * 2;
-                    ticks.push(Math.cos(a) * 0.62, -0.3 + Math.sin(a) * 0.62, 0.67, Math.cos(a) * 0.74, -0.3 + Math.sin(a) * 0.74, 0.67);
-                }
-                body.add(strokes(ticks, dim));
-                [-0.55, 0, 0.55].forEach((x) => body.add(wire(cylinder(0.13, 0.12, 16), dim, x, -1.42, 0.7)));
-
-                const face = document.createElement('canvas');
-                face.width = 320;
-                face.height = 180;
-                const ctx = face.getContext('2d')!;
-                const tex = keep(new THREE.CanvasTexture(face));
-                tex.colorSpace = THREE.SRGBColorSpace;
-                let drawn = '';
-                const show = (text: string, lit: boolean) => {
-                    if (drawn === text + lit) return;
-                    drawn = text + lit;
-                    ctx.fillStyle = lit ? '#dfe6e2' : '#1d1d1d';
-                    ctx.fillRect(0, 0, face.width, face.height);
-                    ctx.fillStyle = lit ? '#101312' : '#8a8a8a';
-                    ctx.font = '500 84px "IBM Plex Mono", monospace';
-                    ctx.textAlign = 'right';
-                    ctx.textBaseline = 'middle';
-                    ctx.fillText(text, 292, 96);
-                    tex.needsUpdate = true;
-                };
-                show('0.00V', false);
-                const display = new THREE.Mesh(keep(new THREE.PlaneGeometry(1.42, 0.8)), keep(new THREE.MeshBasicMaterial({ map: tex })));
-                display.position.set(0, 1.1, 0.72);
-                body.add(display);
-                body.position.x = -0.6;
-
-                // The two probes and their leads.
-                const probe = (x: number, mat: LineBasicMaterial) =>
-                    part(wire(rod(0.07, 0.12, 1.5), mat, x, -0.2, 0.13), wire(rod(0.015, 0.035, 0.55), main, x, 0.8, 0.13));
-                const hold = part(
-                    body,
-                    probe(1.05, hot),
-                    probe(1.5, main),
-                    curve([[-0.6, -1.42, 0.78], [-0.5, -2.15, 0.35], [0.5, -2.2, 0.08], [1.05, -1.7, 0.1], [1.05, -0.95, 0.13]], hot), // prettier-ignore
-                    curve([[-0.05, -1.42, 0.78], [0.05, -2.05, 0.4], [0.9, -2.35, 0.08], [1.5, -1.85, 0.1], [1.5, -0.95, 0.13]], main), // prettier-ignore
-                );
-                return {
-                    hold,
-                    w: 3.6,
-                    h: 4.4,
-                    tall: 0.9,
-                    lift: 2,
-                    home: narrow ? [-3.3, -0.4, 0.06] : [-7.7, -0.7, 0.1],
-                    inks: [main, dim, hot],
-                    play: (k, t) => {
-                        dial.rotation.z = -1.9 * k;
-                        const reading = k > 0.97 ? 5 + 0.01 * (Math.floor(t * 2.5) % 3) : 5 * k;
-                        show(`${reading.toFixed(2)}V`, k > 0.15);
-                    },
-                };
-            })();
-
-            // Circuit board: the faulty chip shows red once it is in the hand.
-            const board = ((): Model => {
-                const { main, dim, hot } = tone();
-                const hold = part(wire(roundedBox(4.6, 3.2, 0.12, 0.14), main, 0, 0, 0.1));
-                const add = (w: number, h: number, d: number, x: number, y: number, mat = main) => {
-                    const g = wire(roundedBox(w, h, d, 0.05), mat, x, y, 0.16 + d / 2);
-                    hold.add(g);
-                    return g;
-                };
-                const chip = add(0.95, 0.95, 0.16, -0.15, 0.1);
-                const pins: number[] = [];
-                for (let i = 0; i < 7; i++) {
-                    const o = -0.36 + i * 0.12;
-                    pins.push(-0.15 + o, 0.58, 0.2, -0.15 + o, 0.74, 0.17, -0.15 + o, -0.38, 0.2, -0.15 + o, -0.54, 0.17);
-                    pins.push(0.33, 0.1 + o, 0.2, 0.49, 0.1 + o, 0.17, -0.63, 0.1 + o, 0.2, -0.79, 0.1 + o, 0.17);
-                }
-                hold.add(strokes(pins, dim));
-                add(0.5, 0.7, 0.12, -1.45, -0.75);
-                add(0.42, 0.42, 0.1, 0.85, -0.95, dim);
-                add(0.42, 0.42, 0.1, 1.4, -0.95, dim);
-                // Transformer, heat sink fins, capacitors, a row of connectors and the screw holes.
-                add(1, 0.95, 0.6, -1.6, 0.85);
-                add(1.02, 0.4, 0.62, -1.6, 0.85, dim);
-                for (let i = 0; i < 5; i++) add(0.08, 0.95, 0.5, 1.15 + i * 0.2, 0.75, i % 2 ? dim : main);
-                const can = cylinder(0.2, 0.5, 12);
-                [
-                    [-0.55, 1.15],
-                    [-0.05, 1.15],
-                    [0.45, 1.15],
-                ].forEach(([x, y]) => hold.add(wire(can, main, x, y, 0.41)));
-                for (let i = 0; i < 6; i++) add(0.2, 0.22, 0.18, -0.75 + i * 0.27, -1.4, dim);
-                [-1, 1].forEach((sx) => [-1, 1].forEach((sy) => hold.add(wire(cylinder(0.1, 0.02, 16), dim, sx * 2.1, sy * 1.4, 0.17))));
-                // prettier-ignore
-                hold.add(strokes([
-                    -0.79, 0.1, 0.17, -1.45, 0.1, 0.17, -1.45, 0.1, 0.17, -1.45, -0.4, 0.17,
-                    0.49, 0.22, 0.17, 0.9, 0.22, 0.17, 0.9, 0.22, 0.17, 1.15, 0.4, 0.17,
-                    0.49, -0.14, 0.17, 0.85, -0.5, 0.17, 0.85, -0.5, 0.17, 0.85, -0.74, 0.17,
-                    0.49, -0.02, 0.17, 1.4, -0.02, 0.17, 1.4, -0.02, 0.17, 1.4, -0.74, 0.17,
-                    -0.27, -0.54, 0.17, -0.27, -1.29, 0.17, 0.09, -0.54, 0.17, 0.09, -1.29, 0.17,
-                    -1.2, -0.75, 0.17, -0.55, -1.29, 0.17,
-                ], dim));
-                const chipLines = chip.children[1] as unknown as { material: LineBasicMaterial };
-                return {
-                    hold,
-                    w: 4.7,
-                    h: 3.3,
-                    tall: 0.9,
-                    lift: 1.9,
-                    home: narrow ? [1.8, 1.1, -0.06] : [0.2, 0.5, -0.07],
-                    inks: [main, dim, hot],
-                    play: (k) => (chipLines.material = k > 0.4 ? hot : main),
-                };
-            })();
-
-            // Soldering iron: rests in the coil of its stand, and its tip shows red in the hand.
-            const solder = ((): Model => {
-                const { main, dim, hot } = tone();
-                const tilt = -0.52;
-                const tip = wire(rod(0.02, 0.09, 0.5, 8), main, 0, 2.05, 0);
-                const iron = part(
-                    wire(rod(0.24, 0.2, 2, 8), main, 0, -1, 0),
-                    wire(rod(0.3, 0.3, 0.14, 8), dim, 0, 0.05, 0),
-                    wire(rod(0.27, 0.2, 0.5, 8), dim, 0, -0.35, 0),
-                    wire(rod(0.09, 0.11, 1.7, 8), main, 0, 0.95, 0),
-                    tip,
-                );
-                iron.rotation.x = tilt;
-                iron.position.set(0, -0.4, 1.35);
-                const spring: [number, number, number][] = [];
-                for (let i = 0; i <= 90; i++) {
-                    const a = (i / 90) * Math.PI * 9;
-                    const r = 0.42 - (i / 90) * 0.16;
-                    spring.push([Math.cos(a) * r, 0.25 + (i / 90) * 1.7, Math.sin(a) * r]);
-                }
-                const coil = part(curve(spring, dim, 500));
-                coil.rotation.x = tilt;
-                coil.position.copy(iron.position);
-                const stay = part(
-                    wire(roundedBox(2, 3.1, 0.2, 0.2), main, 0, 0.1, 0.1),
-                    wire(roundedBox(1.3, 0.8, 0.12, 0.1), dim, 0, -0.9, 0.26),
-                    bar([0, 0.9, 0.2], [0, 0.65, 0.95], 0.08, main),
-                    coil,
-                );
-                const tipLines = tip.children[1] as unknown as { material: LineBasicMaterial };
-                return {
-                    hold: iron,
-                    stay,
-                    w: 2.1,
-                    h: 3.9,
-                    tall: 2,
-                    lift: 1.7,
-                    // Turned sideways: pointing at the viewer, it would show only its end.
-                    home: narrow ? [3.3, 4.55, 1.05] : [7.7, 1.2, 0.95],
-                    inks: [main, dim, hot],
-                    play: (k) => {
-                        // Out of the coil along its own length first, then up.
-                        iron.position.set(0, -0.4 - 1.5 * k, 1.35 + 0.5 * k);
-                        tipLines.material = k > 0.5 ? hot : main;
-                    },
-                };
-            })();
-
-            // Precision screwdrivers: three sizes, turning as if driving a screw.
-            const drivers = ((): Model => {
-                const { main, dim, hot } = tone();
-                const each = [
-                    [-0.62, 1.5, 1.3],
-                    [0, 1.3, 1.1],
-                    [0.62, 1.1, 0.9],
-                ].map(([x, handle, blade], i) => {
-                    const g = part(
-                        wire(rod(0.18, 0.18, handle), main, 0, -handle / 2, 0),
-                        wire(rod(0.1, 0.18, 0.18), i === 0 ? hot : dim, 0, 0.09, 0),
-                        wire(rod(0.13, 0.13, 0.16), dim, 0, -handle - 0.1, 0),
-                        wire(rod(0.05, 0.05, blade), main, 0, 0.18 + blade / 2, 0),
-                    );
-                    g.position.set(x, 0.1, 0.19);
-                    return g;
-                });
-                return {
-                    hold: part(...each),
-                    w: 1.8,
-                    h: 3.3,
-                    tall: 0.5,
-                    lift: 1.8,
-                    home: narrow ? [-1.6, -4.7, 1.35] : [-2.9, -3, 1.3],
-                    inks: [main, dim, hot],
-                    play: (k, t) => each.forEach((g, i) => (g.rotation.y = k * t * (2.4 - i * 0.5))),
-                };
-            })();
-
-            // Tweezers: pinch open and shut.
-            const tweezers = ((): Model => {
-                const { main, dim, hot } = tone();
-                const leg = (side: number) => {
-                    const s = new THREE.Shape();
-                    [
-                        [0, 0],
-                        [0.2, 0],
-                        [0.24, -1.1],
-                        [0.17, -2.4],
-                        [0.04, -3.4],
-                        [0, -3.4],
-                    ].forEach(([x, y], i) => (i ? s.lineTo(x * side, y) : s.moveTo(x * side, y)));
-                    const g = part(wire(keep(new THREE.ExtrudeGeometry(s, { depth: 0.08, bevelEnabled: false })), main));
-                    const grip: number[] = [];
-                    for (let i = 0; i < 6; i++) grip.push(0.04 * side, -1.1 - i * 0.12, 0.09, 0.18 * side, -1.1 - i * 0.12, 0.09);
-                    g.add(strokes(grip, dim));
-                    g.position.set(0, 1.7, 0.04);
-                    return g;
-                };
-                const legs = [leg(-1), leg(1)];
-                return {
-                    hold: part(...legs, wire(roundedBox(0.44, 0.5, 0.12, 0.06), hot, 0, 1.55, 0.09)),
-                    w: 1,
-                    h: 3.6,
-                    tall: 0.4,
-                    lift: 1.8,
-                    home: narrow ? [3.4, -3.9, 0.5] : [3.9, -2.9, 0.75],
-                    inks: [main, dim, hot],
-                    play: (k, t) => {
-                        const open = 0.1 - 0.075 * k * (0.5 + 0.5 * Math.sin(t * 4));
-                        legs[0].rotation.z = -open;
-                        legs[1].rotation.z = open;
-                    },
-                };
-            })();
-
             const hitMat = keep(new THREE.MeshBasicMaterial());
             const guideInk = () => keep(new THREE.LineDashedMaterial({ color: 0xffffff, dashSize: 0.16, gapSize: 0.12, transparent: true, opacity: 0 }));
-            const items = [lamp, meter, board, solder, drivers, tweezers].map((model) => {
+            const { lampReach, models } = benchTools(THREE, drawing, red, narrow);
+            const lamp = models[0];
+            const items = models.map((model) => {
                 const [x, y, turn] = model.home;
                 const place = new THREE.Group();
                 place.position.set(x, y, 0);
@@ -498,6 +173,24 @@ export function Workbench({ brand, photo, photoAlt, ground = '#141414' }: Props)
                 grab = { i, px: e.clientX, py: e.clientY, dx: spot.x - x, dy: spot.y - y, from: { ...spot }, moved: false, wasHeld: held.current === i };
                 canvas.setPointerCapture(e.pointerId);
             };
+            // The same tool at x, y, moved in from the edges of the table if need be.
+            const onTable = (spot: Spot, x: number, y: number): Spot => {
+                const c = Math.abs(Math.cos(spot.turn)),
+                    s = Math.abs(Math.sin(spot.turn));
+                const roomX = tableW / 2 - (c * spot.w + s * spot.h) / 2 - 0.15,
+                    roomY = tableD / 2 - (s * spot.w + c * spot.h) / 2 - 0.15;
+                return { ...spot, x: clamp(x, -roomX, roomX), y: clamp(y, -roomY, roomY) };
+            };
+            // The nearest free place to where a tool was let go, looked for in widening circles.
+            const freeSpot = (i: number) => {
+                const { spot } = items[i];
+                for (let r = 0; r < 5; r += 0.25)
+                    for (let a = 0; a < (r ? 24 : 1); a++) {
+                        const angle = (a / 24) * Math.PI * 2;
+                        const near = onTable(spot, spot.x + r * Math.cos(angle), spot.y + r * Math.sin(angle));
+                        if (!items.some((other, j) => j !== i && overlaps(near, other.spot))) return near;
+                    }
+            };
             const onMove = (e: PointerEvent) => {
                 if (!grab) {
                     if (e.pointerType === 'mouse') hovered = toolAt(e);
@@ -511,19 +204,14 @@ export function Workbench({ brand, photo, photoAlt, ground = '#141414' }: Props)
                 if (!grab.moved) return;
                 const { spot } = items[grab.i];
                 const [x, y] = tablePoint(e);
-                const c = Math.abs(Math.cos(spot.turn)),
-                    s = Math.abs(Math.sin(spot.turn));
-                const roomX = tableW / 2 - (c * spot.w + s * spot.h) / 2 - 0.15,
-                    roomY = tableD / 2 - (s * spot.w + c * spot.h) / 2 - 0.15;
-                spot.x = clamp(x + grab.dx, -roomX, roomX);
-                spot.y = clamp(y + grab.dy, -roomY, roomY);
+                Object.assign(spot, onTable(spot, x + grab.dx, y + grab.dy));
             };
             const onUp = () => {
                 if (!grab) return;
                 const { i, from, moved, wasHeld } = grab;
                 grab = null;
-                // Put down where it was let go; back to where it came from if something else lies there.
-                if (moved && items.some((other, j) => j !== i && overlaps(items[i].spot, other.spot))) Object.assign(items[i].spot, from);
+                // Put down where it was let go or right beside it; back to where it came from if there is no room.
+                if (moved) Object.assign(items[i].spot, freeSpot(i) ?? from);
                 choose(moved || wasHeld ? null : i);
                 setCursor();
             };
@@ -615,10 +303,10 @@ export function Workbench({ brand, photo, photoAlt, ground = '#141414' }: Props)
                     place.position.x += (spot.x - place.position.x) * ease(grab?.i === i ? 24 : 9);
                     place.position.y += (spot.y - place.position.y) * ease(grab?.i === i ? 24 : 9);
 
-                    const drop = smooth(clamp((entered - i * 0.13) / 0.7, 0, 1));
+                    const drop = smooth(clamp((entered - i * 0.08) / 0.7, 0, 1));
                     const raise = item.lift ? k * item.lift + item.hover * (1 - k) * 0.18 : 0;
                     lifted.position.z = raise + (1 - drop) * 3.5 + (item.lift && !still ? k * Math.sin(time * 1.6) * 0.06 : 0);
-                    lifted.rotation.x = item.lift ? k * 0.42 : 0;
+                    lifted.rotation.x = item.lift ? k * (item.lean ?? 0.42) : 0;
                     item.guide.opacity = item.lift ? k * 0.45 : 0;
                     item.play?.(k, time);
 
@@ -648,7 +336,9 @@ export function Workbench({ brand, photo, photoAlt, ground = '#141414' }: Props)
                     const x = ((v.x + 1) / 2) * size.w,
                         y = ((1 - v.y) / 2) * size.h;
                     tag.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translateX(-50%)`;
-                    tag.style.opacity = clamp((entered - 0.6 - i * 0.13) / 0.4, 0, 1).toFixed(3);
+                    // The other names step back while a tool is in the hand, because it is held over them.
+                    const quiet = held.current === null || held.current === i ? 1 : 0.35;
+                    tag.style.opacity = (clamp((entered - 0.6 - i * 0.08) / 0.4, 0, 1) * quiet).toFixed(3);
                 });
 
                 renderer.render(scene, camera);
@@ -687,7 +377,7 @@ export function Workbench({ brand, photo, photoAlt, ground = '#141414' }: Props)
             <div
                 ref={host}
                 aria-hidden
-                className="h-[104vw] max-h-[620px] [mask-image:linear-gradient(#000_82%,transparent)] md:h-[72svh] md:max-h-[860px] md:min-h-[520px] lg:-mt-28 lg:h-[84svh]"
+                className="h-[132vw] max-h-[780px] [mask-image:linear-gradient(#000_82%,transparent)] md:h-[min(72svh,68vw)] md:max-h-[860px] md:min-h-[520px] lg:-mt-28 lg:h-[84svh]"
             />
             <div
                 aria-live="polite"
@@ -702,7 +392,11 @@ export function Workbench({ brand, photo, photoAlt, ground = '#141414' }: Props)
                     <p className="text-[17px] leading-relaxed text-white/80">Ambil satu perkakas, atau geser untuk memindahkannya di meja.</p>
                 )}
             </div>
-            <ul className="mt-2 grid grid-cols-2 gap-2 px-5 sm:grid-cols-3 sm:px-8 lg:mt-0 lg:contents">
+            {/* Two rows that scroll sideways on small screens; on large ones each name moves with its tool. */}
+            <ul
+                ref={names}
+                className="mt-2 grid auto-cols-max grid-flow-col grid-rows-2 gap-2 overflow-x-auto px-5 [scrollbar-width:none] sm:px-8 lg:mt-0 lg:contents"
+            >
                 {tools.map(({ name }, i) => (
                     <li
                         key={name}

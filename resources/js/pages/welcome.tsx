@@ -302,9 +302,13 @@ function Story({ settings }: { settings: SiteSettings }) {
                     className="absolute inset-0 -z-10"
                 />
                 <Hud />
-                {/* Keeps the words readable where the phone passes behind them on small screens. */}
+                {/* Keeps the words readable where the parts pass behind them on small screens. Not at either end of the story:
+                    the phone is whole there and clear of the words, and this would cut off its lower edge. */}
                 <div
                     aria-hidden
+                    data-from="0.1"
+                    data-to="0.86"
+                    style={later}
                     className="short:hidden pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-[23rem] bg-gradient-to-t from-[#141414] from-70% to-transparent lg:hidden"
                 />
 
